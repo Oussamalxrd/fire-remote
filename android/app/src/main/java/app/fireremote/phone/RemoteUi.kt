@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -229,7 +230,7 @@ private fun Screens() {
     var laptop by rememberSaveable { mutableStateOf(false) }
     var admin by rememberSaveable { mutableStateOf(false) }
     var askPower by remember { mutableStateOf(false) }
-    var showAddress by remember { mutableStateOf(false) }
+    var showDevices by remember { mutableStateOf(false) }
     var showApps by remember { mutableStateOf(false) }
     var showSite by remember { mutableStateOf(false) }
     var showPeek by remember { mutableStateOf(false) }
@@ -249,6 +250,8 @@ private fun Screens() {
     LaunchedEffect(Unit) {
         TvLink.notices.collect { Toast.makeText(ctx, it, Toast.LENGTH_SHORT).show() }
     }
+    // First start (or every device removed): open Devices, which searches the network by itself.
+    LaunchedEffect(Unit) { if (Devices.list.value.isEmpty()) showDevices = true }
     // App logos: cached ones at once, then fetched from the TV the first time a favorite app has none.
     LaunchedEffect(Unit) { AppIcons.load(ctx) }
     val online = state.phase == TvLink.Phase.Online
@@ -279,16 +282,17 @@ private fun Screens() {
             if (admin) {
                 AdminScreen(onBack = { admin = false })
             } else if (settings) {
-                SettingsScreen(state.target, onBack = { settings = false }, onAddress = { showAddress = true }, onAdmin = { admin = true })
+                SettingsScreen(state.target, onBack = { settings = false }, onAddress = { showDevices = true }, onAdmin = { admin = true })
             } else if (laptop) {
                 LaptopScreen(onBack = { laptop = false }, onSettings = { laptop = false; settings = true })
             } else if (remoteButtons) {
                 RemoteButtonsScreen(onBack = { remoteButtons = false })
             } else {
                 StatusBar(
-                    state, onAddress = { showAddress = true }, onSettings = { settings = true }, onRemoteButtons = { remoteButtons = true },
+                    state, onAddress = { showDevices = true }, onSettings = { settings = true }, onRemoteButtons = { remoteButtons = true },
                     onLaptop = { laptop = true },
                 )
+                UpdateBanner()
                 if (mouseMode) {
                     Touchpad(Modifier.weight(1f).fillMaxWidth())
                 } else {
@@ -319,7 +323,7 @@ private fun Screens() {
         // Laptop feedback over every screen; above the bottom bar on the remote.
         PcSnackbar(bottom = if (onRemote) 72.dp else 12.dp)
     }
-    if (showAddress) AddressDialog(onDismiss = { showAddress = false })
+    if (showDevices) DevicesSheet(onDismiss = { showDevices = false })
     if (showApps) {
         AppsSheet(
             favs = favs,
@@ -375,8 +379,13 @@ private fun StatusBar(
                 Text(detail, color = C.SubText, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        TextButton(onClick = onAddress) {
-            Text(state.target.removeSuffix(":5555").ifEmpty { Store.host(ctx) }, color = C.SubText, fontSize = 13.sp)
+        val currentId by Devices.currentId.collectAsStateWithLifecycle()
+        val saved by Devices.list.collectAsStateWithLifecycle()
+        TextButton(onClick = onAddress, modifier = Modifier.widthIn(max = 160.dp)) {
+            Text(
+                saved.firstOrNull { it.id == currentId }?.name ?: stringResource(R.string.devices_choose),
+                color = C.SubText, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
         Box {
             IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.menu_more), tint = C.SubText) }
@@ -817,80 +826,6 @@ private fun TypeField(modifier: Modifier) {
 }
 
 // ------------------------------------------------------------------ dialogs
-
-@Composable
-private fun AddressDialog(onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var text by remember { mutableStateOf(Address.format(Store.host(ctx), Store.port(ctx))) }
-    var bad by remember { mutableStateOf(false) }
-    var finding by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = C.Surface,
-        title = { Text(stringResource(R.string.address_title)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it; bad = false },
-                    singleLine = true,
-                    isError = bad,
-                    label = { Text(stringResource(R.string.address_label)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    stringResource(if (bad) R.string.address_bad else R.string.address_help),
-                    color = if (bad) C.Red else C.SubText, fontSize = 12.sp,
-                )
-                Spacer(Modifier.height(4.dp))
-                TextButton(
-                    enabled = !finding,
-                    onClick = {
-                        finding = true
-                        found = null
-                        scope.launch {
-                            val parsed = Address.parse(text)
-                            val hit = runCatching { TvLink.findTv(parsed?.second ?: 5555, parsed?.first, null) }.getOrNull()
-                            finding = false
-                            found = if (hit != null) {
-                                text = Address.format(hit, parsed?.second ?: 5555)
-                                ctx.getString(R.string.found_tv, hit)
-                            } else {
-                                ctx.getString(R.string.no_tv_found)
-                            }
-                        }
-                    },
-                ) {
-                    if (finding) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = C.Accent)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.finding_tv))
-                    } else {
-                        Text(stringResource(R.string.find_tv))
-                    }
-                }
-                found?.let { Text(it, color = C.SubText, fontSize = 12.sp) }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val t = Address.parse(text)
-                if (t == null) {
-                    bad = true
-                } else {
-                    Store.setTarget(ctx, t.first, t.second)
-                    TvLink.cachedApps = null
-                    MainActivity.connect(ctx)
-                    onDismiss()
-                }
-            }) { Text(stringResource(R.string.connect)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

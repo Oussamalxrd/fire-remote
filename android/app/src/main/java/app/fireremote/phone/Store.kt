@@ -50,6 +50,7 @@ object Store {
     fun resetKeys(c: Context) {
         File(c.filesDir, "adbkey").delete()
         File(c.filesDir, "adbkey.pub").delete()
+        Scanner.forgetKey()
         prefs(c).edit().remove("authorized").apply()
     }
 

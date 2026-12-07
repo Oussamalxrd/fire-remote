@@ -43,6 +43,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun pairingFrom(intent: Intent?) {
+        intent?.getStringExtra(EXTRA_SHARE)?.let {
+            intent.removeExtra(EXTRA_SHARE)
+            TvLink.share(it)
+        }
         val data = intent?.data?.toString() ?: return
         PcPairing.parse(data)?.let { PcLink.pendingPairing = it }
     }
@@ -51,6 +55,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         TvLink.setForeground(true)
         if (!TvLink.userStopped) connect(this)
+        Updater.maybeCheck(this)
     }
 
     override fun onStop() {
@@ -74,8 +79,12 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        const val EXTRA_SHARE = "app.fireremote.phone.SHARE"
+
         fun connect(c: Context) {
-            TvLink.start(Store.host(c), Store.port(c))
+            TvLink.init(c)
+            val d = Devices.current() ?: return   // nothing saved yet: Devices opens and searches
+            TvLink.start(d.host, d.port)
             RemoteService.start(c)
         }
     }

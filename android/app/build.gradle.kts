@@ -15,8 +15,8 @@ android {
         applicationId = "app.fireremote.phone"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "1.6"
+        versionCode = 9
+        versionName = "1.7"
     }
 
     // Release key: keystore.properties next to settings.gradle.kts (gitignored), with
@@ -79,4 +79,5 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

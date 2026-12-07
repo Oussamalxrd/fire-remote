@@ -38,6 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -148,7 +149,9 @@ fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit, on
             if (Build.VERSION.SDK_INT >= 33) LanguageRow()
 
             Section(stringResource(R.string.set_connection))
-            ClickRow(stringResource(R.string.set_address), target.removeSuffix(":5555"), onAddress)
+            val devs by Devices.list.collectAsStateWithLifecycle()
+            val devId by Devices.currentId.collectAsStateWithLifecycle()
+            ClickRow(stringResource(R.string.set_devices), devs.firstOrNull { it.id == devId }?.let { it.name + " · " + it.address } ?: target, onAddress)
             SwitchRow(stringResource(R.string.set_autofind), stringResource(R.string.set_autofind_sub), UiPrefs.autoFind) { set { autoFind = it } }
             Label(stringResource(R.string.set_idle))
             Choices(
@@ -182,6 +185,26 @@ fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit, on
             ButtonsEditor()
 
             LaptopSettings()
+
+            Section(stringResource(R.string.upd_title))
+            var autoUpdate by remember { mutableStateOf(Updater.auto(ctx)) }
+            SwitchRow(stringResource(R.string.upd_auto), stringResource(R.string.upd_auto_sub), autoUpdate) {
+                autoUpdate = it
+                Updater.setAuto(ctx, it)
+            }
+            val upd by Updater.state.collectAsStateWithLifecycle()
+            ClickRow(
+                stringResource(R.string.upd_check),
+                when (val u = upd) {
+                    is Updater.State.Checking -> stringResource(R.string.upd_checking)
+                    is Updater.State.Latest -> stringResource(R.string.upd_latest)
+                    is Updater.State.Available -> stringResource(R.string.upd_available, u.version)
+                    is Updater.State.Downloading -> stringResource(R.string.upd_downloading, u.percent)
+                    is Updater.State.Installing -> stringResource(R.string.upd_installing)
+                    is Updater.State.Failed -> u.message
+                    else -> stringResource(R.string.upd_source)
+                },
+            ) { if (upd is Updater.State.Available) Updater.install(ctx) else Updater.check(ctx) }
 
             Section(stringResource(R.string.set_about))
             // Tapping the version 7 times opens the hidden Admin screen (laptop control on, fingerprint or PIN).

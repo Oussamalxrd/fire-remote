@@ -35,7 +35,7 @@
     <string name="address_bad">Escribe una dirección como 192.168.137.50</string>
     <string name="address_help">En la tele: Configuración › Mi Fire TV › Acerca de › Red</string>
     <string name="find_tv">Buscar la tele</string>
-    <string name="finding_tv">Buscando en el punto de acceso…</string>
+    <string name="finding_tv">Buscando en la red…</string>
     <string name="found_tv">Tele encontrada en %1$s</string>
     <string name="no_tv_found">No se encontró ninguna Fire TV en el punto de acceso</string>
     <string name="connect">Conectar</string>
@@ -80,8 +80,8 @@
     <string name="language_system">Idioma del móvil</string>
     <string name="set_connection">Conexión</string>
     <string name="set_address">Dirección de la tele</string>
-    <string name="set_autofind">Buscar la tele automáticamente</string>
-    <string name="set_autofind_sub">Si el punto de acceso da al Stick una IP nueva</string>
+    <string name="set_autofind">Volver a encontrar dispositivos automáticamente</string>
+    <string name="set_autofind_sub">Si un dispositivo guardado obtiene una IP nueva</string>
     <string name="set_idle">Seguir conectado en segundo plano</string>
     <string name="idle_min">%1$d min</string>
     <string name="idle_always">Siempre</string>
@@ -343,4 +343,47 @@
     <string name="pc_touch_replaced">Otro móvil ha tomado el panel táctil.</string>
     <string name="pc_touch_update">Este Hotspot Watchdog aún no tiene panel táctil. Actualízalo en el portátil.</string>
     <string name="pc_touch_dropped">Conexión perdida. Toca el panel para reconectar.</string>
+
+    <!-- 1.7: devices, Send to TV, updates -->
+    <string name="save">Guardar</string>
+    <string name="dev_fire_tv">Fire TV</string>
+    <string name="dev_fire_system">Fire System</string>
+    <string name="dev_emulator">Emulador Android</string>
+    <string name="dev_android">Dispositivo Android</string>
+    <string name="dev_new">Dispositivo %1$s</string>
+    <string name="devices_title">Dispositivos</string>
+    <string name="devices_choose">Elegir dispositivo</string>
+    <string name="set_devices">Dispositivos</string>
+    <string name="devices_add_address">Añadir por dirección</string>
+    <string name="devices_address_help">Fire TV: Configuración › Mi Fire TV › Acerca de › Red. Fire System: la dirección del portátil con :5560</string>
+    <string name="devices_none_saved">Aún no hay dispositivos. Buscar encuentra los de esta red Wi-Fi.</string>
+    <string name="devices_found">En esta red</string>
+    <string name="devices_search">Buscar</string>
+    <string name="devices_searching">Buscando…</string>
+    <string name="devices_nothing">No se encontró nada. Activa la depuración ADB en la TV (Configuración › Mi Fire TV › Opciones para desarrolladores) y usa la misma Wi-Fi que la TV.</string>
+    <string name="devices_all_saved">Todos los dispositivos encontrados ya están guardados.</string>
+    <string name="devices_ready">listo</string>
+    <string name="devices_needs_allow">la TV pedirá permitir este teléfono</string>
+    <string name="devices_add">Añadir</string>
+    <string name="devices_allow_now">En la TV: marca Permitir siempre y luego Permitir</string>
+    <string name="devices_rename">Cambiar nombre</string>
+    <string name="devices_remove">Quitar</string>
+    <string name="devices_name">Nombre</string>
+    <string name="share_tv_label">Enviar a la TV</string>
+    <string name="share_tv_opened">Abierto en la TV</string>
+    <string name="upd_title">Actualizaciones</string>
+    <string name="upd_auto">Buscar actualizaciones</string>
+    <string name="upd_auto_sub">Al abrir la app, como mucho dos veces al día</string>
+    <string name="upd_check">Comprobar ahora</string>
+    <string name="upd_source">Desde las versiones de GitHub de la app</string>
+    <string name="upd_checking">Comprobando…</string>
+    <string name="upd_latest">Tienes la última versión</string>
+    <string name="upd_available">La versión %1$s está disponible</string>
+    <string name="upd_downloading">Descargando… %1$d%%</string>
+    <string name="upd_installing">Instalando…</string>
+    <string name="upd_failed">Error al actualizar: %1$s</string>
+    <string name="upd_allow">Permite que Fire Remote instale apps y vuelve a tocar Instalar</string>
+    <string name="upd_bad_file">La descarga no es una actualización válida de Fire Remote</string>
+    <string name="upd_later">Más tarde</string>
+    <string name="upd_install">Instalar</string>
 </resources>

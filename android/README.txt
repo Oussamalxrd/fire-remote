@@ -82,3 +82,19 @@ NEW IN 1.6
     To drag: hold Left click and move with another finger. Speed and scroll direction follow Settings > touchpad.
     Needs Hotspot Watchdog with the touchpad (tray > Phone remote > Touchpad from phone); refused while the
     laptop is locked, away or paused. Disconnects when you leave the screen or the app.
+
+
+NEW IN 1.7 - devices, Send to TV, updates
+  - Devices (tap the name at the top, or Settings > Devices): saved Fire TVs and other ADB devices, tap one to switch.
+    Search scans the phone's Wi-Fi (ports 5555, and 5560 for Fire System) and lists what it finds, ready ones first.
+    The search handshake stops before offering the phone's key, so other TVs never show "Allow USB debugging?";
+    the prompt only appears on the device you pick. Rename or remove with the ... next to a device.
+    Each device is recognized by its serial: if it gets a new IP it is found again by itself (Settings > Find devices
+    again automatically). The 1.6 address becomes the first saved device.
+  - Fire System (Android TV emulator on a laptop): reached on the laptop's address, port 5560, shown as "Fire System".
+  - Share sheet > Send to TV: a link opens on the selected device (its app, else Sofa TV Browser); other text is typed.
+  - Updates (Settings > Updates): checks GitHub releases of Oussamalxrd/fire-remote when the app opens (at most every
+    12 h) and shows a banner. Install downloads FireRemote-Phone-<version>.apk, checks package, version and signing key,
+    then hands it to Android's installer. First time: allow Fire Remote to install apps. Forks: change Updater.REPO.
+  Code: Devices.kt (storage, search, probe), DevicesUi.kt, Updater.kt. Tests: DevicesTest.kt, UpdaterTest.kt.
+

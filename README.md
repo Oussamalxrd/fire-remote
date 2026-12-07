@@ -77,8 +77,13 @@ There are two apps, and you can use either or both:
 
 ### Stays connected
 - **Background connection** (phone). A foreground service keeps the connection open while you switch apps. Its notification has Play/pause, Back and Disconnect.
-- **Reconnects by itself** after Wi-Fi drops, network changes or the Stick waking up. If the hotspot gives the Stick a new IP, both apps find it again.
+- **Reconnects by itself** after Wi-Fi drops, network changes or the Stick waking up. If the Stick gets a new IP, both apps find it again (the phone recognizes it by its serial number).
 - **Background timeout.** The phone disconnects after a time you choose (10 minutes by default) so it doesn't drain the battery.
+
+### Devices, sharing and updates (phone)
+- **Devices.** Save several Fire TVs (and other Android TV devices) and switch between them from the name at the top. **Search** finds the ones on your Wi-Fi. It never makes other TVs show the *Allow USB debugging?* prompt: that only appears on the one you pick.
+- **Send to TV.** Share a link from any app (YouTube, the browser…) and pick **Send to TV**: it opens on the TV in the app that handles it, or in Sofa TV Browser. Shared text is typed on the TV.
+- **Updates.** The app checks this repository's releases when it opens (at most twice a day) and offers **Install**. Android asks you to confirm; it only installs an APK signed with the same key as the app you have.
 
 ### Extras
 - **Screen peek** (phone). See what's on the TV as a still or live screenshot. Protected video such as Netflix shows black, as it does everywhere.
@@ -140,7 +145,7 @@ You only do this once.
 
 1. **Unlock Developer options.** Go to **Settings › My Fire TV › About** and press OK on your device's name **7 times**, until it says you're a developer.
 2. **Turn on ADB debugging.** Go to **Settings › My Fire TV › Developer options › ADB debugging** and turn it **on**.
-3. **Note the TV's address.** Go to **Settings › My Fire TV › About › Network** and write down the **IP address**, for example `192.168.137.50`.
+3. **Optional: note the TV's address.** The phone's **Search** usually finds the TV by itself. If not (or for the laptop app), the address is under **Settings › My Fire TV › About › Network**, for example `192.168.137.50`.
 
 The first time each phone or laptop connects, the TV asks **"Allow USB debugging?"** Tick **Always allow from this computer**, then press **OK**.
 
@@ -151,7 +156,7 @@ The first time each phone or laptop connects, the TV asks **"Allow USB debugging
 1. Download `FireRemote-Phone-<version>.apk` from [Releases](../../releases/latest) on the phone and open it.
 2. Allow your browser or file manager to install apps when asked. If Play Protect warns you, choose **More details › Install anyway**, because the app isn't on the Play Store.
 3. Put the phone on the same network as the Stick, for example the laptop's hotspot.
-4. Open **Fire Remote**, tap the address at the top, and enter the TV's IP or use **Find the TV**.
+4. Open **Fire Remote**. **Devices** opens and searches your network: tap your TV. (Or **Add by address**. Later, tap the device name at the top to switch or search again.)
 5. Accept **Allow USB debugging?** on the TV, ticking *Always allow*.
 
 You're connected when the dot turns green. From here:
@@ -191,7 +196,7 @@ The phone can reach the Stick from anywhere, for example campus Wi-Fi or mobile 
 | Problem | What to do |
 |---|---|
 | **Amber dot (basic mode)** | Instant mode couldn't start. Hover over the status on the laptop, or check the message on the phone, to see why. Keys still work, just slower. The mouse and touchpad need the green dot. |
-| **"Can't reach the TV"** | Check that both devices are on the same network, and that the TV is awake and still has ADB debugging on. Try **Find the TV**. |
+| **"Can't reach the TV"** | Check that both devices are on the same network, and that the TV is awake and still has ADB debugging on. On the phone, open **Devices** (the name at the top) and tap **Search**. |
 | **The TV never asks to allow** | Wake the TV and look for the dialog behind the current app. If you chose *Deny*, reconnect. On the phone you can also use **Settings › Reset this phone's ADB key**. |
 | **Volume or turning the TV off doesn't work** | These go through HDMI-CEC, which some (especially older) TVs ignore. Turn on **Settings › Display & Sounds › HDMI CEC Device Control** on the Fire TV and CEC (Anynet+, Bravia Sync, SimpLink…) on the TV. Power always sleeps the Stick. |
 | **Website tile does nothing** | Install [Sofa TV Browser](https://github.com/sonalder-darlene/sofa-tv-browser) on the TV. |

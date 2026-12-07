@@ -68,3 +68,24 @@ class ShareToLaptopActivity : Activity() {
         finish()
     }
 }
+
+/**
+ * Share sheet › "Send to TV": opens the remote (connecting if needed), then a link opens on the TV
+ * and other text is typed there. Works for whichever saved device is selected.
+ */
+class ShareToTvActivity : Activity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val text = intent?.takeIf { it.action == Intent.ACTION_SEND }?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        if (text.isEmpty()) {
+            Toast.makeText(applicationContext, R.string.share_empty, Toast.LENGTH_SHORT).show()
+        } else {
+            TvLink.userStopped = false
+            startActivity(
+                Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_SHARE, text)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+        finish()
+    }
+}

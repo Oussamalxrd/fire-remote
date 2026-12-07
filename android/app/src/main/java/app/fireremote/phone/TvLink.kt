@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -56,7 +57,7 @@ import kotlin.random.Random
  * - Instant keys go through scrcpy-server's control socket (as on the laptop); plain ADB commands are the backup.
  * - A heartbeat checks the link every few seconds and right after you press something. Any failure ends the
  *   session and the loop reconnects by itself (1 s, 2 s, 4 s ... 15 s, or at once when the network changes).
- * - If the TV stays unreachable, the hotspot is scanned for the Stick in case it got a new IP.
+ * - If the TV stays unreachable, the phone's network is searched for it (same serial) in case it got a new IP.
  */
 object TvLink {
     enum class Phase { Off, Connecting, Authorizing, Online, Waiting }
@@ -109,6 +110,7 @@ object TvLink {
         if (::app.isInitialized) return
         app = context.applicationContext
         UiPrefs.load(app)
+        Devices.load(app)
         runCatching {
             app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(
                 object : ConnectivityManager.NetworkCallback() {
@@ -187,6 +189,37 @@ object TvLink {
         val url = Site.clean(f.target) ?: return
         act { s ->
             if (Site.failed(s.shell(Site.openCommand(url)))) notice(str(R.string.n_sofa_missing))
+        }
+    }
+
+    private val firstLink = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Share sheet › Send to TV. A link opens on the TV in the app that handles it (YouTube, ...), else in
+     * Sofa TV Browser; any other text is typed into the TV's focused field. Waits for the connection first,
+     * since sharing usually opens the app from cold.
+     */
+    fun share(text: String) {
+        val t = text.trim()
+        if (t.isEmpty()) return
+        scope.launch {
+            val online = withTimeoutOrNull(30_000) { state.first { it.phase == Phase.Online } }
+            if (online == null) {
+                notice(str(R.string.n_not_connected))
+                return@launch
+            }
+            val url = firstLink.find(t)?.value?.trimEnd('.', ',', ')', '"')?.let { Site.clean(it) }
+            if (url == null) {
+                act { it.text(t) }
+                return@launch
+            }
+            act { s ->
+                if (Site.failed(s.shell("am start -a android.intent.action.VIEW -d '$url'")) && Site.failed(s.shell(Site.openCommand(url)))) {
+                    notice(str(R.string.n_sofa_missing))
+                } else {
+                    notice(str(R.string.share_tv_opened))
+                }
+            }
         }
     }
 
@@ -395,42 +428,6 @@ object TvLink {
         }
     }
 
-    /**
-     * Looks for the Stick on [near]'s /24 and on the Windows hotspot range (192.168.137.x): open port 5555,
-     * then an ADB answer from an Amazon device that accepts this phone's key. Only the laptop hotspot
-     * ranges are scanned, never the campus network.
-     */
-    suspend fun findTv(port: Int, near: String?, skip: String?): String? = coroutineScope {
-        val subnets = LinkedHashSet<String>()
-        near?.substringBeforeLast('.', "")?.takeIf { it.count { c -> c == '.' } == 2 }?.let { subnets.add(it) }
-        subnets.add("192.168.137")
-        val keys = withContext(Dispatchers.IO) { Store.keys(app) }
-        for (sn in subnets) {
-            val open = (1..254).map { "$sn.$it" }.filter { it != skip }.chunked(64).flatMap { chunk ->
-                chunk.map { h -> async(Dispatchers.IO) { if (portOpen(h, port)) h else null } }.awaitAll().filterNotNull()
-            }
-            for (h in open) {
-                if (withContext(Dispatchers.IO) { isFireTv(h, port, keys) }) return@coroutineScope h
-            }
-        }
-        null
-    }
-
-    private fun portOpen(host: String, port: Int) = try {
-        Socket().use { it.connect(InetSocketAddress(host, port), 350) }
-        true
-    } catch (e: Exception) {
-        false
-    }
-
-    private fun isFireTv(host: String, port: Int, keys: AdbKeyPair) = try {
-        Dadb.create(host, port, keys, 2_000, 5_000, false).use {
-            it.shell("getprop ro.product.manufacturer").output.contains("Amazon", ignoreCase = true)
-        }
-    } catch (e: Exception) {
-        false
-    }
-
     // ------------------------------------------------------------------ connection loop
 
     private suspend fun connectLoop(startHost: String, port: Int) {
@@ -472,6 +469,9 @@ object TvLink {
                 searched = false
                 _state.value = State(Phase.Online, target, s.instant, s.note)
                 flushPending(s)
+                // Name, serial and kind of what we're connected to (finds it again if its IP changes).
+                val (h, p) = host to port
+                scope.launch(io) { runCatching { Devices.learned(app, h, p, Identity.parse(s.shell(Identity.COMMAND))) } }
                 val beat = scope.launch { heartbeat(s) }
                 try {
                     reason = s.dead.await()
@@ -481,14 +481,15 @@ object TvLink {
                     withContext(NonCancellable + io) { s.close() }
                 }
             }
-            if (UiPrefs.autoFind && unreachable >= 2 && !searched) {
+            val dev = Devices.current()?.takeIf { it.target == target }
+            if (UiPrefs.autoFind && unreachable >= 2 && !searched && dev != null) {
                 searched = true
                 _state.value = State(Phase.Connecting, target, detail = str(R.string.finding_tv))
-                val found = runCatching { findTv(port, host, host) }.getOrNull()
+                val found = runCatching { Scanner.findAgain(app, dev) }.getOrNull()
                 if (found != null) {
                     host = found
                     target = "$host:$port"
-                    Store.setTarget(app, host, port)
+                    Devices.moved(app, dev.id, host)
                     Store.setAuthorized(app, target, true)
                     notice(str(R.string.found_tv, host))
                     unreachable = 0

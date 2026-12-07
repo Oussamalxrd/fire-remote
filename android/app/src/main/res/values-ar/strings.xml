@@ -35,7 +35,7 @@
     <string name="address_bad">أدخل عنوانًا مثل 192.168.137.50</string>
     <string name="address_help">على التلفاز: Settings › My Fire TV › About › Network</string>
     <string name="find_tv">البحث عن التلفاز</string>
-    <string name="finding_tv">جارٍ البحث في نقطة الاتصال…</string>
+    <string name="finding_tv">جارٍ البحث في الشبكة…</string>
     <string name="found_tv">تم العثور على التلفاز على %1$s</string>
     <string name="no_tv_found">لم يُعثر على Fire TV في نقطة الاتصال</string>
     <string name="connect">اتصال</string>
@@ -80,8 +80,8 @@
     <string name="language_system">لغة الهاتف</string>
     <string name="set_connection">الاتصال</string>
     <string name="set_address">عنوان التلفاز</string>
-    <string name="set_autofind">البحث عن التلفاز تلقائيًا</string>
-    <string name="set_autofind_sub">إذا أعطت نقطة الاتصال الجهاز عنوان IP جديدًا</string>
+    <string name="set_autofind">إيجاد الأجهزة تلقائيًا من جديد</string>
+    <string name="set_autofind_sub">إذا حصل جهاز محفوظ على عنوان IP جديد</string>
     <string name="set_idle">البقاء متصلًا في الخلفية</string>
     <string name="idle_min">%1$d د</string>
     <string name="idle_always">دائمًا</string>
@@ -343,4 +343,47 @@
     <string name="pc_touch_replaced">هاتف آخر تولّى لوحة اللمس.</string>
     <string name="pc_touch_update">إصدار Hotspot Watchdog هذا لا يدعم لوحة اللمس بعد. حدّثه على الحاسوب.</string>
     <string name="pc_touch_dropped">انقطع الاتصال. المس اللوحة لإعادة الاتصال.</string>
+
+    <!-- 1.7: devices, Send to TV, updates -->
+    <string name="save">حفظ</string>
+    <string name="dev_fire_tv">Fire TV</string>
+    <string name="dev_fire_system">Fire System</string>
+    <string name="dev_emulator">محاكي أندرويد</string>
+    <string name="dev_android">جهاز أندرويد</string>
+    <string name="dev_new">جهاز %1$s</string>
+    <string name="devices_title">الأجهزة</string>
+    <string name="devices_choose">اختر جهازًا</string>
+    <string name="set_devices">الأجهزة</string>
+    <string name="devices_add_address">إضافة بالعنوان</string>
+    <string name="devices_address_help">Fire TV: الإعدادات › My Fire TV › About › Network. ‏Fire System: عنوان الحاسوب مع ‎:5560</string>
+    <string name="devices_none_saved">لا يوجد جهاز بعد. البحث يجد الأجهزة على شبكة الواي فاي هذه.</string>
+    <string name="devices_found">على هذه الشبكة</string>
+    <string name="devices_search">بحث</string>
+    <string name="devices_searching">جارٍ البحث…</string>
+    <string name="devices_nothing">لم يُعثر على شيء. فعّل تصحيح ADB على التلفاز (الإعدادات › My Fire TV › Developer options) واستخدم نفس شبكة الواي فاي.</string>
+    <string name="devices_all_saved">كل الأجهزة التي وُجدت محفوظة مسبقًا.</string>
+    <string name="devices_ready">جاهز</string>
+    <string name="devices_needs_allow">سيطلب التلفاز السماح لهذا الهاتف</string>
+    <string name="devices_add">إضافة</string>
+    <string name="devices_allow_now">على التلفاز: حدّد السماح دائمًا ثم سماح</string>
+    <string name="devices_rename">إعادة التسمية</string>
+    <string name="devices_remove">إزالة</string>
+    <string name="devices_name">الاسم</string>
+    <string name="share_tv_label">إرسال إلى التلفاز</string>
+    <string name="share_tv_opened">فُتح على التلفاز</string>
+    <string name="upd_title">التحديثات</string>
+    <string name="upd_auto">البحث عن التحديثات</string>
+    <string name="upd_auto_sub">عند فتح التطبيق، مرتين في اليوم على الأكثر</string>
+    <string name="upd_check">تحقق الآن</string>
+    <string name="upd_source">من إصدارات التطبيق على GitHub</string>
+    <string name="upd_checking">جارٍ التحقق…</string>
+    <string name="upd_latest">لديك أحدث إصدار</string>
+    <string name="upd_available">الإصدار %1$s متاح</string>
+    <string name="upd_downloading">جارٍ التنزيل… %1$d%%</string>
+    <string name="upd_installing">جارٍ التثبيت…</string>
+    <string name="upd_failed">فشل التحديث: %1$s</string>
+    <string name="upd_allow">اسمح لـ Fire Remote بتثبيت التطبيقات ثم اضغط تثبيت مرة أخرى</string>
+    <string name="upd_bad_file">الملف المنزَّل ليس تحديثًا صالحًا لـ Fire Remote</string>
+    <string name="upd_later">لاحقًا</string>
+    <string name="upd_install">تثبيت</string>
 </resources>

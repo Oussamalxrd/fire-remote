@@ -35,7 +35,7 @@
     <string name="address_bad">Enter an address like 192.168.137.50</string>
     <string name="address_help">On the TV: Settings › My Fire TV › About › Network</string>
     <string name="find_tv">Find the TV</string>
-    <string name="finding_tv">Searching the hotspot…</string>
+    <string name="finding_tv">Searching the network…</string>
     <string name="found_tv">Found the TV at %1$s</string>
     <string name="no_tv_found">No Fire TV found on the hotspot</string>
     <string name="connect">Connect</string>
@@ -80,8 +80,8 @@
     <string name="language_system">Phone language</string>
     <string name="set_connection">Connection</string>
     <string name="set_address">TV address</string>
-    <string name="set_autofind">Find the TV automatically</string>
-    <string name="set_autofind_sub">If the hotspot gives the Stick a new IP</string>
+    <string name="set_autofind">Find devices again automatically</string>
+    <string name="set_autofind_sub">If a saved device gets a new IP</string>
     <string name="set_idle">Stay connected in the background</string>
     <string name="idle_min">%1$d min</string>
     <string name="idle_always">Always</string>
@@ -343,4 +343,47 @@
     <string name="pc_touch_replaced">Another phone took over the touchpad.</string>
     <string name="pc_touch_update">This Hotspot Watchdog has no touchpad yet. Update it on the laptop.</string>
     <string name="pc_touch_dropped">Connection lost. Touch the pad to reconnect.</string>
+
+    <!-- 1.7: devices, Send to TV, updates -->
+    <string name="save">Save</string>
+    <string name="dev_fire_tv">Fire TV</string>
+    <string name="dev_fire_system">Fire System</string>
+    <string name="dev_emulator">Android emulator</string>
+    <string name="dev_android">Android device</string>
+    <string name="dev_new">Device %1$s</string>
+    <string name="devices_title">Devices</string>
+    <string name="devices_choose">Choose a device</string>
+    <string name="set_devices">Devices</string>
+    <string name="devices_add_address">Add by address</string>
+    <string name="devices_address_help">Fire TV: Settings › My Fire TV › About › Network. Fire System: the laptop\'s address with :5560</string>
+    <string name="devices_none_saved">No device yet. Search finds the ones on this Wi-Fi.</string>
+    <string name="devices_found">On this network</string>
+    <string name="devices_search">Search</string>
+    <string name="devices_searching">Searching…</string>
+    <string name="devices_nothing">Nothing found. Turn on ADB debugging on the TV (Settings › My Fire TV › Developer options) and use the same Wi-Fi as the TV.</string>
+    <string name="devices_all_saved">Every device found is already saved.</string>
+    <string name="devices_ready">ready</string>
+    <string name="devices_needs_allow">the TV will ask to allow this phone</string>
+    <string name="devices_add">Add</string>
+    <string name="devices_allow_now">On the TV: tick Always allow, then Allow</string>
+    <string name="devices_rename">Rename</string>
+    <string name="devices_remove">Remove</string>
+    <string name="devices_name">Name</string>
+    <string name="share_tv_label">Send to TV</string>
+    <string name="share_tv_opened">Opened on the TV</string>
+    <string name="upd_title">Updates</string>
+    <string name="upd_auto">Check for updates</string>
+    <string name="upd_auto_sub">When the app opens, at most twice a day</string>
+    <string name="upd_check">Check now</string>
+    <string name="upd_source">From the app\'s GitHub releases</string>
+    <string name="upd_checking">Checking…</string>
+    <string name="upd_latest">You have the latest version</string>
+    <string name="upd_available">Version %1$s is available</string>
+    <string name="upd_downloading">Downloading… %1$d%%</string>
+    <string name="upd_installing">Installing…</string>
+    <string name="upd_failed">Update failed: %1$s</string>
+    <string name="upd_allow">Allow Fire Remote to install apps, then tap Install again</string>
+    <string name="upd_bad_file">The download isn\'t a valid Fire Remote update</string>
+    <string name="upd_later">Later</string>
+    <string name="upd_install">Install</string>
 </resources>
