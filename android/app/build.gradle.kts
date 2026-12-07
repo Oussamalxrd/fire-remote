@@ -15,12 +15,12 @@ android {
         applicationId = "app.fireremote.phone"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.4"
+        versionCode = 8
+        versionName = "1.6"
     }
 
     // Release key: keystore.properties next to settings.gradle.kts (gitignored), with
-    // storeFile (relative to this folder), storePassword, keyAlias, keyPassword.
+    // storeFile (relative to that folder), storePassword, keyAlias, keyPassword.
     // Without it, release builds are signed with the debug key.
     // Keep your key: Android only installs an update over the app if it is signed with the same key.
     val keystoreProps = rootProject.file("keystore.properties")
@@ -76,6 +76,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("dev.mobile:dadb:2.0.0")
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
 
     testImplementation("junit:junit:4.13.2")
 }

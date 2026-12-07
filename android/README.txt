@@ -35,8 +35,7 @@ NEW IN 1.2
 
 REBUILD (only needed for changes)
   Needs JDK 17+ and the Android SDK (platform 36). In this folder: gradlew assembleRelease
-  Signing: see "Build it yourself" in the main README (keystore.properties; debug key if absent).
-  Android only installs updates signed with the same key, so keep yours.
+  Keep signing/fireremote.jks: Android only installs updates signed with the same key.
 
 CREDITS
   scrcpy-server 5.0.1 by Genymobile (Apache License 2.0), bundled for instant keys.
@@ -57,3 +56,29 @@ NEW IN 1.4
     on the Stick: Normal, Last app, Sleep, any TV app (with its logo) or a link. Each pick is saved on the
     TV at once and read back. The status line shows whether FireKeys is running, and warns if Sleep is
     set but FireKeys isn't device admin yet.
+
+NEW IN 1.5 - laptop control (with Hotspot Watchdog v2)
+  Off by default: Settings > Laptop > Laptop control. Without it the app is exactly as before.
+  - Pair: on the laptop, tray icon > Phone remote > Pairing QR, then Pair with QR on the phone
+    (or scan it with the camera app, or Enter manually / paste the hwd://pair link). Test checks it.
+  - Power button: Fire TV sleep (default), laptop sleep / hibernate / auto, TV + laptop, or Ask each time.
+    TV first, then the laptop. "Laptop in use" offers Force (asks once more).
+  - ... menu > Laptop: lock state, battery, activity, uptime, hotspot devices (unknown ones flagged),
+    Lock, sleep timer, bedtime, keep awake until, study mode, media, volume, mute, clipboard, report.
+    The status refreshes every 5 s only while that screen is open.
+  - Quick Settings tile "Lock laptop" (Settings > Laptop > Add the tile) and share sheet
+    "Send to laptop clipboard" (only while laptop control is on).
+  - Hidden Admin screen: tap the version in Settings 7 times, then fingerprint or PIN. Uses the admin key:
+    instant lock / sleep / hibernate / panic, hold-to-confirm restart and shut down, mute, pause the
+    phone remote 1 h, cancel, the last 20 log lines, forget the admin key.
+  Every request is signed (HMAC, API.md) and sent exactly once; token and admin key are encrypted with
+  a key from the phone's keystore. Code: PcCore.kt (protocol), PcLink.kt, LaptopUi.kt, LaptopSettings.kt,
+  LaptopEntry.kt (tile + share). Tests: PcCoreTest.kt.
+
+
+NEW IN 1.6
+  - Laptop touchpad (Laptop screen > Touchpad): the phone drives the laptop's mouse through Hotspot Watchdog.
+    One finger moves, tap = left click, two fingers scroll (also sideways), two-finger tap = right click.
+    To drag: hold Left click and move with another finger. Speed and scroll direction follow Settings > touchpad.
+    Needs Hotspot Watchdog with the touchpad (tray > Phone remote > Touchpad from phone); refused while the
+    laptop is locked, away or paused. Disconnects when you leave the screen or the app.

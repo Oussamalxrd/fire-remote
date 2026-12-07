@@ -243,12 +243,49 @@ fun SiteDialog(onAdd: (Fav) -> Unit, onDismiss: () -> Unit) {
 // ------------------------------------------------------------------ touchpad
 
 /**
- * The phone screen as a laptop touchpad for the TV cursor:
- * one finger moves, tap clicks, two fingers scroll, two-finger tap goes Back.
- * Dragging: hold the Click button and move with another finger (resting a finger never starts a drag).
+ * Where the touchpad's gestures go: the TV cursor ([TvPad]) or the laptop mouse ([LaptopPad]).
+ * Scroll is in wheel notches (fractions allowed), + = up / right, already turned for the scroll-direction setting.
+ */
+interface PadSink {
+    /** A finger came down: the laptop reconnects here if its stream dropped. */
+    fun begin() {}
+    fun move(dx: Float, dy: Float)
+    fun scroll(notchesX: Float, notchesY: Float)
+    fun tap()
+    fun twoFingerTap()
+}
+
+/** The TV cursor through scrcpy: whole wheel steps, two-finger tap = Back. */
+class TvPad : PadSink {
+    private val math = PadMath { UiPrefs.touchpadSpeed }
+    private var scrollAcc = 0f
+
+    override fun move(dx: Float, dy: Float) {
+        val (x, y) = math.move(dx, dy)
+        if (x != 0 || y != 0) TvLink.mouseMove(x, y)
+    }
+
+    override fun scroll(notchesX: Float, notchesY: Float) {
+        scrollAcc += notchesY
+        while (scrollAcc >= 1f) { TvLink.mouseWheel(1); scrollAcc -= 1f }
+        while (scrollAcc <= -1f) { TvLink.mouseWheel(-1); scrollAcc += 1f }
+    }
+
+    override fun tap() {
+        TvLink.mouseButton(true)
+        TvLink.mouseButton(false)
+    }
+
+    override fun twoFingerTap() = TvLink.key(K.BACK)
+}
+
+/**
+ * The phone screen as a laptop touchpad:
+ * one finger moves, tap clicks, two fingers scroll, two-finger tap = [PadSink.twoFingerTap].
+ * Dragging: hold the main button below and move with another finger (resting a finger never starts a drag).
  */
 @Composable
-fun Touchpad(modifier: Modifier) {
+fun Touchpad(modifier: Modifier, sink: PadSink = remember { TvPad() }, help: String = stringResource(R.string.touchpad_help), buttons: @Composable () -> Unit = { TvPadButtons() }) {
     val view = LocalView.current
     val shape = RoundedCornerShape(22.dp)
     Column(modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
@@ -259,20 +296,17 @@ fun Touchpad(modifier: Modifier) {
                 .clip(shape)
                 .background(C.Ring)
                 .border(1.dp, C.RingEdge, shape)
-                .pointerInput(Unit) {
-                    var remX = 0f
-                    var remY = 0f
+                .pointerInput(sink) {
                     val scrollStep = 26.dp.toPx()
                     awaitEachGesture {
                         val first = awaitFirstDown(requireUnconsumed = false)
+                        sink.begin()
                         val start = first.uptimeMillis
                         var end = start
                         var moved = 0f
                         var fingers = 1
-                        var scrollY: Float? = null
-                        var scrollAcc = 0f
+                        var scrollAt: androidx.compose.ui.geometry.Offset? = null
                         val wheel = if (UiPrefs.naturalScroll) 1 else -1
-                        val speed = UiPrefs.touchpadSpeed
                         while (true) {
                             val event = awaitPointerEvent()
                             val down = event.changes.filter { it.pressed }
@@ -280,40 +314,36 @@ fun Touchpad(modifier: Modifier) {
                             if (down.isEmpty()) break
                             fingers = maxOf(fingers, down.size)
                             if (down.size >= 2) {
-                                val y = down.map { it.position.y }.average().toFloat()
-                                scrollY?.let { prev ->
-                                    scrollAcc += y - prev
-                                    moved += kotlin.math.abs(y - prev)
-                                    while (scrollAcc >= scrollStep) { TvLink.mouseWheel(wheel); scrollAcc -= scrollStep }
-                                    while (scrollAcc <= -scrollStep) { TvLink.mouseWheel(-wheel); scrollAcc += scrollStep }
+                                val at = androidx.compose.ui.geometry.Offset(
+                                    down.map { it.position.x }.average().toFloat(),
+                                    down.map { it.position.y }.average().toFloat(),
+                                )
+                                scrollAt?.let { prev ->
+                                    val ddx = at.x - prev.x
+                                    val ddy = at.y - prev.y
+                                    moved += kotlin.math.abs(ddx) + kotlin.math.abs(ddy)
+                                    // One axis at a time, so a vertical scroll doesn't wobble sideways.
+                                    if (kotlin.math.abs(ddx) > 2 * kotlin.math.abs(ddy)) sink.scroll(-ddx / scrollStep * wheel, 0f)
+                                    else sink.scroll(0f, ddy / scrollStep * wheel)
                                 }
-                                scrollY = y
+                                scrollAt = at
                             } else {
-                                scrollY = null
+                                scrollAt = null
                                 val d = down[0].positionChange()
                                 val dist = d.getDistance()
                                 if (dist > 0f) {
                                     moved += dist
-                                    // Faster swipes travel further, like a laptop touchpad.
-                                    val f = (1.1f + minOf(dist / 14f, 1.6f)) * speed
-                                    val mx = d.x * f + remX
-                                    val my = d.y * f + remY
-                                    val ix = mx.toInt()
-                                    val iy = my.toInt()
-                                    remX = mx - ix
-                                    remY = my - iy
-                                    if (ix != 0 || iy != 0) TvLink.mouseMove(ix, iy)
+                                    sink.move(d.x, d.y)
                                 }
                             }
                             event.changes.forEach { it.consume() }
                         }
                         val quick = end - start < 300 && moved < viewConfiguration.touchSlop * 1.5f
                         when {
-                            quick && fingers >= 2 -> TvLink.key(K.BACK)
+                            quick && fingers >= 2 -> sink.twoFingerTap()
                             quick -> {
                                 buzz(view)
-                                TvLink.mouseButton(true)
-                                TvLink.mouseButton(false)
+                                sink.tap()
                             }
                         }
                     }
@@ -321,21 +351,26 @@ fun Touchpad(modifier: Modifier) {
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                stringResource(R.string.touchpad_help),
+                help,
                 color = C.SubText, fontSize = 13.sp, textAlign = TextAlign.Center, lineHeight = 20.sp,
                 modifier = Modifier.padding(16.dp),
             )
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PadButton(stringResource(R.string.key_back), Modifier.weight(1f), onDown = { TvLink.key(K.BACK) }, onUp = {}, icon = true)
-            PadButton(stringResource(R.string.touchpad_click), Modifier.weight(2f), onDown = { TvLink.mouseButton(true) }, onUp = { TvLink.mouseButton(false) })
-        }
+        buttons()
     }
 }
 
 @Composable
-private fun PadButton(label: String, modifier: Modifier, onDown: () -> Unit, onUp: () -> Unit, icon: Boolean = false) {
+private fun TvPadButtons() {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PadButton(stringResource(R.string.key_back), Modifier.weight(1f), onDown = { TvLink.key(K.BACK) }, onUp = {}, icon = true)
+        PadButton(stringResource(R.string.touchpad_click), Modifier.weight(2f), onDown = { TvLink.mouseButton(true) }, onUp = { TvLink.mouseButton(false) })
+    }
+}
+
+@Composable
+fun PadButton(label: String, modifier: Modifier, onDown: () -> Unit, onUp: () -> Unit, icon: Boolean = false) {
     var down by remember { mutableStateOf(false) }
     val view = LocalView.current
     Row(

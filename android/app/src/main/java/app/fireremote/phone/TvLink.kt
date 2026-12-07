@@ -176,6 +176,9 @@ object TvLink {
         s.shell("input keyevent " + if (awake) 223 else 224)
     }
 
+    /** Sleep only (never wakes): the TV half of "TV + laptop" on the power button. */
+    fun sleepTv() = act { it.shell("input keyevent 223") }
+
     fun open(f: Fav) {
         if (!f.isSite) {
             launch(f.target)

@@ -2,6 +2,7 @@ package app.fireremote.phone
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
@@ -17,6 +18,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         TvLink.init(this)
+        PcLink.init(this)
+        pairingFrom(intent)
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -31,6 +34,17 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
         }
+    }
+
+    // hwd://pair?... from the tray's Pairing QR, scanned with the phone's camera app: asks before saving.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pairingFrom(intent)
+    }
+
+    private fun pairingFrom(intent: Intent?) {
+        val data = intent?.data?.toString() ?: return
+        PcPairing.parse(data)?.let { PcLink.pendingPairing = it }
     }
 
     override fun onStart() {

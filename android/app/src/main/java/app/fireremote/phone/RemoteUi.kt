@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.HighlightOff
 import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.LaptopWindows
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Mouse
@@ -225,6 +226,9 @@ private fun Screens() {
     val state by TvLink.state.collectAsStateWithLifecycle()
     var settings by rememberSaveable { mutableStateOf(false) }
     var remoteButtons by rememberSaveable { mutableStateOf(false) }
+    var laptop by rememberSaveable { mutableStateOf(false) }
+    var admin by rememberSaveable { mutableStateOf(false) }
+    var askPower by remember { mutableStateOf(false) }
     var showAddress by remember { mutableStateOf(false) }
     var showApps by remember { mutableStateOf(false) }
     var showSite by remember { mutableStateOf(false) }
@@ -258,47 +262,62 @@ private fun Screens() {
         apps = { showApps = true },
         touchpad = { mouseMode = true },
         settings = { settings = true },
+        power = { PowerButton.press(ctx) { askPower = true } },
     )
-    BackHandler(enabled = settings) { settings = false }
-    BackHandler(enabled = !settings && remoteButtons) { remoteButtons = false }
-    BackHandler(enabled = !settings && !remoteButtons && mouseMode) {
+    BackHandler(enabled = admin) { admin = false }
+    BackHandler(enabled = !admin && settings) { settings = false }
+    BackHandler(enabled = !admin && !settings && laptop) { laptop = false }
+    BackHandler(enabled = !admin && !settings && !laptop && remoteButtons) { remoteButtons = false }
+    BackHandler(enabled = !admin && !settings && !laptop && !remoteButtons && mouseMode) {
         TvLink.mouseEnd()
         mouseMode = false
     }
 
-    Column(Modifier.fillMaxSize().background(C.Bg).safeDrawingPadding()) {
-        if (settings) {
-            SettingsScreen(state.target, onBack = { settings = false }, onAddress = { showAddress = true })
-        } else if (remoteButtons) {
-            RemoteButtonsScreen(onBack = { remoteButtons = false })
-        } else {
-            StatusBar(state, onAddress = { showAddress = true }, onSettings = { settings = true }, onRemoteButtons = { remoteButtons = true })
-            if (mouseMode) {
-                Touchpad(Modifier.weight(1f).fillMaxWidth())
+    val onRemote = !admin && !settings && !laptop && !remoteButtons
+    Box(Modifier.fillMaxSize().background(C.Bg).safeDrawingPadding()) {
+        Column(Modifier.fillMaxSize()) {
+            if (admin) {
+                AdminScreen(onBack = { admin = false })
+            } else if (settings) {
+                SettingsScreen(state.target, onBack = { settings = false }, onAddress = { showAddress = true }, onAdmin = { admin = true })
+            } else if (laptop) {
+                LaptopScreen(onBack = { laptop = false }, onSettings = { laptop = false; settings = true })
+            } else if (remoteButtons) {
+                RemoteButtonsScreen(onBack = { remoteButtons = false })
             } else {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    val u = minOf(maxWidth / DESIGN_W, maxHeight / DESIGN_H)
-                    // The remote keeps its layout in right-to-left languages: left stays left.
-                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                        Pad(u, handlers)
+                StatusBar(
+                    state, onAddress = { showAddress = true }, onSettings = { settings = true }, onRemoteButtons = { remoteButtons = true },
+                    onLaptop = { laptop = true },
+                )
+                if (mouseMode) {
+                    Touchpad(Modifier.weight(1f).fillMaxWidth())
+                } else {
+                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        val u = minOf(maxWidth / DESIGN_W, maxHeight / DESIGN_H)
+                        // The remote keeps its layout in right-to-left languages: left stays left.
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Pad(u, handlers)
+                        }
                     }
                 }
+                FavRow(
+                    favs,
+                    onRemove = { f -> saveFavs(favs.filterNot { it.target == f.target }) },
+                    onAddApp = { showApps = true },
+                    onAddSite = { showSite = true },
+                )
+                BottomBar(
+                    onApps = { showApps = true },
+                    mouseOn = mouseMode,
+                    onMouse = {
+                        if (mouseMode) TvLink.mouseEnd()
+                        mouseMode = !mouseMode
+                    },
+                )
             }
-            FavRow(
-                favs,
-                onRemove = { f -> saveFavs(favs.filterNot { it.target == f.target }) },
-                onAddApp = { showApps = true },
-                onAddSite = { showSite = true },
-            )
-            BottomBar(
-                onApps = { showApps = true },
-                mouseOn = mouseMode,
-                onMouse = {
-                    if (mouseMode) TvLink.mouseEnd()
-                    mouseMode = !mouseMode
-                },
-            )
         }
+        // Laptop feedback over every screen; above the bottom bar on the remote.
+        PcSnackbar(bottom = if (onRemote) 72.dp else 12.dp)
     }
     if (showAddress) AddressDialog(onDismiss = { showAddress = false })
     if (showApps) {
@@ -312,12 +331,17 @@ private fun Screens() {
     }
     if (showSite) SiteDialog(onAdd = { addFav(it) }, onDismiss = { showSite = false })
     if (showPeek) PeekSheet(onDismiss = { showPeek = false })
+    if (askPower) PowerAskSheet(onDismiss = { askPower = false })
+    ForceDialog()
+    PairingDialog()
 }
 
 // ------------------------------------------------------------------ status bar
 
 @Composable
-private fun StatusBar(state: TvLink.State, onAddress: () -> Unit, onSettings: () -> Unit, onRemoteButtons: () -> Unit) {
+private fun StatusBar(
+    state: TvLink.State, onAddress: () -> Unit, onSettings: () -> Unit, onRemoteButtons: () -> Unit, onLaptop: () -> Unit,
+) {
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     val now by produceState(System.currentTimeMillis(), state.phase, state.retryAtMs) {
@@ -370,6 +394,13 @@ private fun StatusBar(state: TvLink.State, onAddress: () -> Unit, onSettings: ()
                     leadingIcon = { Icon(Icons.Rounded.SettingsRemote, null) },
                     onClick = { menu = false; onRemoteButtons() },
                 )
+                if (PcLink.enabled) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.pc_title)) },
+                        leadingIcon = { Icon(Icons.Rounded.LaptopWindows, null) },
+                        onClick = { menu = false; onLaptop() },
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.menu_settings)) },
                     leadingIcon = { Icon(Icons.Rounded.Settings, null) },
@@ -391,7 +422,7 @@ private val SLOT_GEOMETRY = listOf(
     Triple(38f, 458f, 46f), Triple(322f, 458f, 46f),
 )
 
-class PadHandlers(val peek: () -> Unit, val apps: () -> Unit, val touchpad: () -> Unit, val settings: () -> Unit)
+class PadHandlers(val peek: () -> Unit, val apps: () -> Unit, val touchpad: () -> Unit, val settings: () -> Unit, val power: () -> Unit)
 
 fun actionIcon(a: Action): ImageVector = when (a) {
     Action.HIDDEN -> Icons.Rounded.VisibilityOff
@@ -423,7 +454,7 @@ private fun Pad(u: Dp, h: PadHandlers) {
             if (a == Action.HIDDEN) return@forEachIndexed
             val (cx, cy, d) = SLOT_GEOMETRY[i]
             val tap: (() -> Unit)? = when (a) {
-                Action.POWER -> { { TvLink.power() } }
+                Action.POWER -> h.power
                 Action.TV_SETTINGS -> { { TvLink.openSettings() } }
                 Action.CLOSE_APP -> { { TvLink.closeApp() } }
                 Action.PEEK -> h.peek

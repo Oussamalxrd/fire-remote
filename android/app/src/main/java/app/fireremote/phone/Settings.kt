@@ -112,7 +112,7 @@ fun buzz(view: View, type: Int = HapticFeedbackConstants.VIRTUAL_KEY) {
 private val IDLE_CHOICES = listOf(5, 10, 30, 0)
 
 @Composable
-fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit) {
+fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit, onAdmin: () -> Unit = {}) {
     val ctx = LocalContext.current
     fun set(change: UiPrefs.() -> Unit) = UiPrefs.update(ctx, change)
     var resetKey by remember { mutableStateOf(false) }
@@ -181,10 +181,22 @@ fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit) {
             )
             ButtonsEditor()
 
+            LaptopSettings()
+
             Section(stringResource(R.string.set_about))
+            // Tapping the version 7 times opens the hidden Admin screen (laptop control on, fingerprint or PIN).
+            var taps by remember { mutableIntStateOf(0) }
+            val gate = rememberAdminGate(onAdmin)
             Text(
                 stringResource(R.string.version, version), color = C.Text, fontSize = 15.sp,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {
+                    if (!PcLink.enabled) return@clickable
+                    taps++
+                    when {
+                        taps >= 7 -> { taps = 0; gate() }
+                        taps >= 4 -> PcFeedback.show(true, ctx.getString(R.string.admin_taps_left, 7 - taps))
+                    }
+                }.padding(horizontal = 20.dp, vertical = 8.dp),
             )
             ClickRow(stringResource(R.string.reset_key), stringResource(R.string.reset_key_sub)) { resetKey = true }
             Text(
@@ -313,7 +325,7 @@ private fun SlotCell(slot: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Section(title: String) {
+internal fun Section(title: String) {
     Text(
         title, color = C.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 4.dp),
@@ -350,7 +362,7 @@ private fun Choices(options: List<String>, selected: Int, onPick: (Int) -> Unit)
 }
 
 @Composable
-private fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -371,7 +383,7 @@ private fun SwitchRow(title: String, sub: String?, checked: Boolean, onChange: (
 }
 
 @Composable
-private fun ClickRow(title: String, value: String, onClick: () -> Unit) {
+internal fun ClickRow(title: String, value: String, onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 10.dp)) {
         Text(title, color = C.Text, fontSize = 15.sp)
         Text(value, color = C.SubText, fontSize = 13.sp)
@@ -379,7 +391,7 @@ private fun ClickRow(title: String, value: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun sliderColors() = SliderDefaults.colors(
+internal fun sliderColors() = SliderDefaults.colors(
     thumbColor = C.Accent, activeTrackColor = C.Accent, inactiveTrackColor = C.Surface,
     activeTickColor = C.AccentText, inactiveTickColor = C.SubText,
 )
