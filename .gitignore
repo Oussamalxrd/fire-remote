@@ -23,3 +23,6 @@ desktop/*.pdb
 # OS
 .DS_Store
 Thumbs.db
+
+# FireKeys
+firekeys/build/

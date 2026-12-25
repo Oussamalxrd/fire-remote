@@ -89,7 +89,7 @@ There are two apps, and you can use either or both:
 - **Screen peek** (phone). See what's on the TV as a still or live screenshot. Protected video such as Netflix shows black, as it does everywhere.
 - **Close the TV app.** Force-closes whatever is in the foreground.
 - **Power button.** Puts the Stick to sleep or wakes it. On TVs with HDMI-CEC, sleeping the Stick usually turns the TV off too.
-- **Remote buttons.** Change what the Fire TV remote's own Netflix, Prime Video, YouTube, Disney+ and TV buttons do: Last app, Sleep, any app or a link. This needs the FireKeys companion app on the Stick, which isn't part of this repo.
+- **Remote buttons.** Change what the Fire TV remote's own Netflix, Prime Video, YouTube, Disney+ and TV buttons do: Last app, Sleep, any app or a link. This needs [FireKeys](firekeys/README.md), a small companion app for the Stick, set up once over ADB.
 
 <p align="center"><img src="docs/screenshots/phone-firekeys.png" alt="Remote buttons, saved on the TV through FireKeys" width="250"> &nbsp; <img src="docs/screenshots/phone-firekeys-pick.png" alt="Choosing what the TV button does" width="250"></p>
 
@@ -209,6 +209,7 @@ The phone can reach the Stick from anywhere, for example campus Wi-Fi or mobile 
   ```sh
   adb shell rm -f /data/local/tmp/fireremote-*
   ```
+- **Remote buttons.** [Uninstall FireKeys](firekeys/README.md#uninstall), if you use it.
 - **Phone.** Uninstall Fire Remote.
 - **Laptop.** Delete `FireRemote.exe` and the `%APPDATA%\FireRemote` folder.
 
@@ -248,6 +249,7 @@ If the server can't start, both apps fall back to `adb shell input`.
 | `android/app/src/test/` | Unit tests: scrcpy protocol encoding, button actions and logos, FireKeys commands, translations |
 | `android/app/src/main/assets/` | `scrcpy-server` 5.0.1 (unmodified) and the logo helper `fireremote-icons.jar` |
 | `android/tvhelper/` | Source and build script of the logo helper |
+| `firekeys/` | FireKeys, the app on the Stick that remaps the remote's buttons (Java, no Gradle) |
 
 ### Build the laptop app
 Run `desktop\build.cmd`. You don't need Visual Studio.
