@@ -56,6 +56,11 @@ final class Store {
         return state(c).getString(key, "-");
     }
 
+    /** Replacement home screen found by HomeFinder, or null. */
+    static String home(Context c) {
+        return state(c).getString("home", null);
+    }
+
     static JSONObject toJson(Context c) {
         JSONObject o = new JSONObject();
         try {
@@ -66,6 +71,7 @@ final class Store {
             o.put("overlay", Checks.overlay(c));
             o.put("admin", Checks.admin(c));
             o.put("recent", status(c, "recent"));
+            o.put("home", status(c, "home"));
             o.put("service", status(c, "service"));
             o.put("source", status(c, "source"));
             o.put("lastButton", status(c, "lastButton"));

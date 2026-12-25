@@ -83,6 +83,8 @@ public class KeyWatchService extends Service {
     private final ArrayDeque<String> recent = new ArrayDeque<>();
     private final HashMap<String, Boolean> appCache = new HashMap<>();
     private Set<String> launchers;
+    private final HomeFinder homeFinder = new HomeFinder();
+    private String home; // replacement home screen found by homeFinder, or null
 
     static void start(Context c) {
         start(c, null);
@@ -103,6 +105,7 @@ public class KeyWatchService extends Service {
         for (String p : Store.status(this, "recent").split(",")) {
             if (!p.isEmpty() && !p.equals("-")) recent.addLast(p);
         }
+        home = Store.home(this);
     }
 
     @Override
@@ -202,6 +205,10 @@ public class KeyWatchService extends Service {
             onForeground(front);
             return;
         }
+        if (LineParser.isStart(line)) {
+            String found = homeFinder.onStart(line, now, android.os.Process.myUid());
+            if (found != null && !found.equals(home)) onHomeFound(found);
+        }
         String button = LineParser.button(line);
         if (button != null) {
             onButton(button, now, pressMs() >= LONG_MS);
@@ -288,6 +295,12 @@ public class KeyWatchService extends Service {
         Store.putStatus(this, "recent", String.join(",", recent));
     }
 
+    private void onHomeFound(String pkg) {
+        home = pkg;
+        Store.putStatus(this, "home", pkg);
+        if (recent.remove(pkg)) Store.putStatus(this, "recent", String.join(",", recent));
+    }
+
     /** The app used before the one in front (from the home screen: the last one used), or null. */
     private String previousApp() {
         for (String p : recent) {
@@ -317,14 +330,14 @@ public class KeyWatchService extends Service {
                 launchers.add(r.activityInfo.packageName);
             }
         }
-        return launchers.contains(pkg) || pkg.contains("launcher");
+        return launchers.contains(pkg) || pkg.contains("launcher") || pkg.equals(home);
     }
 
     // ---------------------------------------------------------------- sleep
 
     /** Puts the app in front back on top of the page the button opened, then goes to standby. */
     private void sleep(String button, long now) {
-        Intent back = fg != null && isApp(fg) ? buildIntent(fg) : null;
+        Intent back = fg != null && (isApp(fg) || fg.equals(home)) ? buildIntent(fg) : null;
         boolean home = false;
         if (back == null) {
             back = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)

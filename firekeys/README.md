@@ -18,7 +18,7 @@ You need ADB debugging on the TV ([how to turn it on](../README.md#first-on-the-
 
    ```sh
    adb connect 192.168.137.50:5555
-   adb install -r FireKeys-0.3.apk
+   adb install -r FireKeys-0.4.apk
    ```
 
 3. Give the permissions, **then** start it:
@@ -70,7 +70,7 @@ adb shell am broadcast -n com.oussama.firekeys/.ConfigReceiver -a com.oussama.fi
 | `org.smarttube.stable` | An app, by package name. |
 | `com.example.app/.SomeActivity` | One screen of an app. |
 | `https://…` | A link, in the app that handles it. |
-| `firekeys:lastapp` | Switches back to the app you used before. |
+| `firekeys:lastapp` | Switches back to the app you used before. Home screens don't count. |
 | `firekeys:sleep` | Puts the Stick in standby. Needs the device admin line above. |
 
 **Another app button on your remote?** Press it, then run `GET`. If `lastButton` shows a name such as `asin:B0…` or `pkg:com.…`, use that name as the button.
@@ -82,6 +82,7 @@ adb shell am broadcast -n com.oussama.firekeys/.ConfigReceiver -a com.oussama.fi
 | **`lastButton` stays `-`** | `READ_LOGS` only counts from the next start. Run `adb shell am force-stop com.oussama.firekeys`, then the `am start` line from step 3. |
 | **The Appstore flashes before the app opens** | Normal. Fire OS opens its own page first, and FireKeys puts your app on top of it. |
 | **`target not installed`** | The package name is wrong, or the app isn't on this TV. |
+| **Last app opens my home screen** | Happens once with a home screen app that replaces Amazon's. Open an app and press Home, then do it once more: FireKeys then knows it's a home screen. |
 | **Sleep does nothing** | Run the `dpm set-active-admin` line. |
 
 ## Uninstall
