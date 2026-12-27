@@ -263,7 +263,7 @@ If the server can't start, both apps fall back to `adb shell input`.
 Run `desktop\build.cmd`. You don't need Visual Studio.
 
 ### Build the phone app
-You need JDK 17+ and the Android SDK (platform 36). Set `ANDROID_HOME`, or create `android/local.properties` with `sdk.dir=...`. Then:
+You need JDK 17+ and the Android SDK (platform 36, build-tools 36.0.0). Set `ANDROID_HOME`, or create `android/local.properties` with `sdk.dir=...`. Then:
 
 ```sh
 cd android

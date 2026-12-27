@@ -3,22 +3,20 @@ package app.fireremote.phone
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
+import dadb.AdbKeyPair
 import dadb.Dadb
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.DataInputStream
 import java.io.File
+import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -79,6 +77,54 @@ data class Identity(val serial: String, val manufacturer: String, val model: Str
     }
 }
 
+/**
+ * The saved devices and the id of the chosen one. Which saved device an answer from the network belongs to is
+ * decided here, without Android, so the tests cover it. A known serial counts, the address alone doesn't:
+ * routers give a TV's old address to other devices.
+ */
+data class Saved(val list: List<Device> = emptyList(), val currentId: String = "") {
+    /** The saved device that answers at [host]:[port] with [serial] ("" if it didn't say). */
+    fun at(host: String, port: Int, serial: String): Device? {
+        val here = list.filter { it.host == host && it.port == port }.sortedByDescending { it.id == currentId }
+        if (serial.isEmpty()) return here.firstOrNull()
+        return here.firstOrNull { it.serial == serial } ?: here.firstOrNull { it.serial.isEmpty() }
+    }
+
+    /** The saved device with this [serial], if it is saved with another address than [host]:[port]. */
+    fun elsewhere(host: String, port: Int, serial: String): Device? {
+        val same = list.filter { serial.isNotEmpty() && it.serial == serial }.sortedByDescending { it.id == currentId }
+        return if (same.any { it.host == host && it.port == port }) null else same.firstOrNull()
+    }
+
+    fun knows(host: String, port: Int, serial: String) = at(host, port, serial) != null || elsewhere(host, port, serial) != null
+
+    /** Is this answer the device [d] again? Entries without a serial take a Fire TV that isn't one of the others. */
+    fun isAgain(d: Device, ident: Identity, port: Int): Boolean =
+        if (d.serial.isNotEmpty()) ident.serial == d.serial
+        else ident.kind(port) == DeviceKind.FireTv && list.none { it.id != d.id && it.serial.isNotEmpty() && it.serial == ident.serial }
+
+    /** Fills in what a connected device said about itself. If it isn't the one saved here, nothing changes. */
+    fun learned(host: String, port: Int, ident: Identity, name: String): Saved {
+        val cur = at(host, port, ident.serial) ?: return this
+        if (ident.serial.isEmpty() && cur.serial.isNotEmpty()) return this
+        val updated = cur.copy(
+            serial = ident.serial, model = ident.model, kind = ident.kind(port), name = if (cur.renamed) cur.name else name,
+        )
+        // The same device saved twice (for example once by hand, once found): keep this one.
+        val dupes = list.filter {
+            it.id != cur.id && ident.serial.isNotEmpty() &&
+                (it.serial == ident.serial || (it.serial.isEmpty() && it.target == cur.target))
+        }
+        return Saved(
+            list.filter { it !in dupes }.map { if (it.id == cur.id) updated else it },
+            if (dupes.any { it.id == currentId }) cur.id else currentId,
+        )
+    }
+
+    fun moved(id: String, host: String, port: Int) =
+        copy(list = list.map { if (it.id == id) it.copy(host = host, port = port) else it })
+}
+
 /** The saved devices and which one the remote controls. Kept in the app's private storage. */
 object Devices {
     /** Fire System on a laptop exposes its emulator's ADB on this port. */
@@ -93,6 +139,8 @@ object Devices {
     @Volatile private var loaded = false
 
     private fun prefs(c: Context) = c.getSharedPreferences("fireremote", Context.MODE_PRIVATE)
+
+    val saved: Saved get() = Saved(_list.value, _currentId.value)
 
     fun current(): Device? = _list.value.firstOrNull { it.id == _currentId.value }
 
@@ -114,6 +162,7 @@ object Devices {
     }
 
     /** Makes [d] the device the remote controls (the connection follows [Store]'s target). */
+    @Synchronized
     fun select(c: Context, d: Device) {
         _currentId.value = d.id
         Store.setTarget(c, d.host, d.port)
@@ -121,8 +170,10 @@ object Devices {
     }
 
     /** Saves a device found by Search or typed by hand. The same serial or address updates the saved one. */
+    @Synchronized
     fun add(c: Context, host: String, port: Int, ident: Identity?): Device {
-        val old = _list.value.firstOrNull { (ident != null && it.serial.isNotEmpty() && it.serial == ident.serial) || it.target == "$host:$port" }
+        val serial = ident?.serial.orEmpty()
+        val old = saved.elsewhere(host, port, serial) ?: saved.at(host, port, serial)
         val d = if (old != null) {
             old.copy(
                 host = host, port = port,
@@ -143,26 +194,30 @@ object Devices {
     }
 
     /** Called after each successful connection: fills in what the device said about itself. */
+    @Synchronized
     fun learned(c: Context, host: String, port: Int, ident: Identity) {
-        val cur = _list.value.firstOrNull { it.target == "$host:$port" } ?: return
-        val updated = cur.copy(
-            serial = ident.serial.ifEmpty { cur.serial }, model = ident.model, kind = ident.kind(port),
-            name = if (cur.renamed) cur.name else ident.name(c, port),
-        )
-        // The same device saved twice (for example once by hand, once found): keep this one.
-        val dupes = _list.value.filter { it.id != cur.id && updated.serial.isNotEmpty() && it.serial == updated.serial }
-        if (updated == cur && dupes.isEmpty()) return
-        _list.value = _list.value.filter { it !in dupes }.map { if (it.id == cur.id) updated else it }
+        val before = saved
+        val after = before.learned(host, port, ident, ident.name(c, port))
+        if (after == before) return
+        _list.value = after.list
+        _currentId.value = after.currentId
         save(c)
     }
 
-    /** The device answered on a new IP (found again by its serial). */
-    fun moved(c: Context, id: String, host: String) {
-        _list.value = _list.value.map { if (it.id == id) it.copy(host = host) else it }
-        if (_currentId.value == id) current()?.let { Store.setTarget(c, it.host, it.port) }
+    /** The device answered at a new address (found again by its serial). Null if it was removed meanwhile. */
+    @Synchronized
+    fun moved(c: Context, id: String, host: String, port: Int): Device? {
+        val old = _list.value.firstOrNull { it.id == id } ?: return null
+        _list.value = saved.moved(id, host, port).list
+        // It accepted this phone's key there. Whoever gets the old address hasn't.
+        Store.setAuthorized(c, old.target, false)
+        Store.setAuthorized(c, "$host:$port", true)
+        if (_currentId.value == id) Store.setTarget(c, host, port)
         save(c)
+        return _list.value.firstOrNull { it.id == id }
     }
 
+    @Synchronized
     fun rename(c: Context, id: String, name: String) {
         val n = name.trim().take(40)
         if (n.isEmpty()) return
@@ -170,6 +225,7 @@ object Devices {
         save(c)
     }
 
+    @Synchronized
     fun remove(c: Context, id: String) {
         _list.value = _list.value.filterNot { it.id == id }
         if (_currentId.value == id) {
@@ -215,9 +271,26 @@ object Devices {
  * people's TVs. The prompt only appears when you choose to connect.
  */
 object Scanner {
-    data class Found(val host: String, val port: Int, val allowed: Boolean, val ident: Identity?)
+    /** [moved]: the saved device this is, if it isn't at its saved address any more. */
+    data class Found(val host: String, val port: Int, val allowed: Boolean, val ident: Identity?, val moved: Device? = null)
+
+    /** The ones that accept this phone first. */
+    val ORDER = compareBy<Found> { !it.allowed }.thenBy { it.host }.thenBy { it.port }
+
+    class Key(val pair: AdbKeyPair, val private: PrivateKey)
+
+    private suspend fun key(c: Context) = withContext(Dispatchers.IO) { Key(Store.keys(c), privateKey(c)) }
 
     private val PORTS = listOf(Devices.ADB_PORT, Devices.FIRE_SYSTEM_PORT)
+
+    @Suppress("DEPRECATION")
+    private fun lans(cm: ConnectivityManager): List<Network> = cm.allNetworks.filter { n ->
+        val caps = cm.getNetworkCapabilities(n)
+        caps != null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))
+    }
+
+    /** Is the phone on Wi-Fi or Ethernet? */
+    fun onLan(c: Context): Boolean = runCatching { lans(c.getSystemService(ConnectivityManager::class.java)).isNotEmpty() }.getOrDefault(false)
 
     /** The /24 ranges of the phone's Wi-Fi and Ethernet networks (never wider, so campus networks stay small). */
     fun subnets(c: Context, near: String? = null): List<String> {
@@ -225,10 +298,7 @@ object Scanner {
         near?.let { prefix24(it) }?.let { out.add(it) }
         runCatching {
             val cm = c.getSystemService(ConnectivityManager::class.java)
-            @Suppress("DEPRECATION")
-            for (n in cm.allNetworks) {
-                val caps = cm.getNetworkCapabilities(n) ?: continue
-                if (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) && !caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) continue
+            for (n in lans(cm)) {
                 cm.getLinkProperties(n)?.linkAddresses?.forEach { la ->
                     val a = la.address
                     if (a is Inet4Address && a.isSiteLocalAddress) prefix24(a.hostAddress ?: "")?.let { out.add(it) }
@@ -240,57 +310,54 @@ object Scanner {
 
     private fun prefix24(ip: String) = ip.substringBeforeLast('.', "").takeIf { it.count { c -> c == '.' } == 2 }
 
-    /** Search: every ADB device on the phone's networks, the ones that accept this phone first. */
-    suspend fun search(c: Context): List<Found> = coroutineScope {
-        val open = openPorts(subnets(c), PORTS)
-        val keys = withContext(Dispatchers.IO) { Store.keys(c) }
-        val gate = Semaphore(8)
-        open.map { (h, p) ->
-            async(Dispatchers.IO) {
-                gate.withPermit {
-                    when (probe(c, h, p)) {
-                        Probe.Allowed -> Found(h, p, true, runCatching { identify(h, p, keys) }.getOrNull())
-                        Probe.NotAllowed -> Found(h, p, false, null)
-                        Probe.NotAdb -> null
-                    }
-                }
-            }
-        }.awaitAll().filterNotNull().sortedWith(compareBy<Found> { !it.allowed }.thenBy { it.host })
+    /** Search: every ADB device on the phone's networks, given to [onFound] as they answer. */
+    suspend fun search(c: Context, onFound: (Found) -> Unit) {
+        val key = key(c)
+        Finder.find(subnets(c), PORTS, look = { (h, p) -> look(h, p, key, Devices.saved) }) { onFound(it); false }
     }
 
-    /** Looks for a saved device that got a new IP: same serial (or, for old entries, an Amazon device). */
-    suspend fun findAgain(c: Context, d: Device): String? = coroutineScope {
-        val keys = withContext(Dispatchers.IO) { Store.keys(c) }
-        for ((h, p) in openPorts(subnets(c, d.host), listOf(d.port))) {
-            if (h == d.host) continue
-            if (withContext(Dispatchers.IO) { probe(c, h, p) } != Probe.Allowed) continue
-            val id = withContext(Dispatchers.IO) { runCatching { identify(h, p, keys) }.getOrNull() } ?: continue
-            val same = if (d.serial.isNotEmpty()) id.serial == d.serial else id.kind(p) == DeviceKind.FireTv
-            if (same) return@coroutineScope h
+    /**
+     * Looks for the saved device [d] and returns the address it answers at. That can be the saved one, if the
+     * device only needed longer.
+     */
+    suspend fun findAgain(c: Context, d: Device): String? {
+        val key = key(c)
+        return findAgain(subnets(c, d.host), d, key) { Devices.saved }
+    }
+
+    internal suspend fun findAgain(subnets: List<String>, d: Device, key: Key, saved: () -> Saved): String? {
+        var at: String? = null
+        Finder.find(subnets, listOf(d.port), look = { (h, p) ->
+            if (probe(h, p, key.private) != Probe.Allowed) null
+            else h.takeIf { saved().isAgain(d, identify(h, p, key.pair), p) }
+        }) { at = it; true }
+        return at
+    }
+
+    /** What is at this open port? Null if it isn't ADB. */
+    internal fun look(host: String, port: Int, key: Key, saved: Saved): Found? = when (probe(host, port, key.private)) {
+        Probe.Allowed -> {
+            val ident = runCatching { identify(host, port, key.pair) }.getOrNull()
+            val old = ident?.let { saved.elsewhere(host, port, it.serial) }
+            // A TV can have two addresses at once (Wi-Fi and Ethernet): it only moved if the old one is dead.
+            Found(host, port, true, ident, old?.takeIf { !answersAs(it, key) })
         }
-        null
+        Probe.NotAllowed -> Found(host, port, false, null)
+        Probe.NotAdb, Probe.NoAnswer -> null
     }
 
-    private suspend fun openPorts(subnets: List<String>, ports: List<Int>): List<Pair<String, Int>> = coroutineScope {
-        val gate = Semaphore(128)
-        subnets.flatMap { sn -> (1..254).flatMap { i -> ports.map { p -> "$sn.$i" to p } } }
-            .map { t -> async(Dispatchers.IO) { gate.withPermit { if (portOpen(t.first, t.second)) t else null } } }
-            .awaitAll().filterNotNull()
-    }
+    private fun answersAs(d: Device, key: Key) = probe(d.host, d.port, key.private) == Probe.Allowed &&
+        runCatching { identify(d.host, d.port, key.pair).serial == d.serial }.getOrDefault(false)
 
-    private fun portOpen(host: String, port: Int) = try {
-        Socket().use { it.connect(InetSocketAddress(host, port), 350) }
-        true
-    } catch (e: Exception) {
-        false
-    }
+    fun probe(c: Context, host: String, port: Int): Probe = probe(host, port, privateKey(c))
 
-    fun identify(host: String, port: Int, keys: dadb.AdbKeyPair): Identity =
+    fun identify(host: String, port: Int, keys: AdbKeyPair): Identity =
         Dadb.create(host, port, keys, 2_000, 5_000, false).use { Identity.parse(it.shell(Identity.COMMAND).output) }
 
     // ------------------------------------------------------------------ handshake probe
 
-    enum class Probe { Allowed, NotAllowed, NotAdb }
+    /** [NoAnswer]: nothing takes a connection there. [NotAdb]: something does, but it doesn't speak ADB, or not yet. */
+    enum class Probe { Allowed, NotAllowed, NotAdb, NoAnswer }
 
     private const val CNXN = 0x4e584e43
     private const val AUTH = 0x48545541
@@ -298,9 +365,13 @@ object Scanner {
     private const val AUTH_SIGNATURE = 2
 
     /** ADB handshake up to the signature step only: never sends the public key, so no prompt on the TV. */
-    fun probe(c: Context, host: String, port: Int): Probe = try {
+    fun probe(host: String, port: Int, key: PrivateKey): Probe = try {
         Socket().use { s ->
-            s.connect(InetSocketAddress(host, port), 1_000)
+            try {
+                s.connect(InetSocketAddress(host, port), 1_000)
+            } catch (e: IOException) {
+                return Probe.NoAnswer
+            }
             s.soTimeout = 2_500
             val out = s.getOutputStream()
             val inp = DataInputStream(s.getInputStream())
@@ -309,7 +380,7 @@ object Scanner {
             var msg = read(inp) ?: return Probe.NotAdb
             if (msg.first == CNXN) return Probe.Allowed
             if (msg.first != AUTH || msg.second != AUTH_TOKEN) return Probe.NotAdb
-            out.write(packet(AUTH, AUTH_SIGNATURE, 0, sign(c, msg.third)))
+            out.write(packet(AUTH, AUTH_SIGNATURE, 0, signToken(key, msg.third)))
             out.flush()
             msg = read(inp) ?: return Probe.NotAllowed
             if (msg.first == CNXN) Probe.Allowed else Probe.NotAllowed
@@ -342,8 +413,6 @@ object Scanner {
     private val SHA1_PREFIX = byteArrayOf(
         0x30, 0x21, 0x30, 0x09, 0x06, 0x05, 0x2b, 0x0e, 0x03, 0x02, 0x1a, 0x05, 0x00, 0x04, 0x14,
     )
-
-    private fun sign(c: Context, token: ByteArray): ByteArray = signToken(privateKey(c), token)
 
     fun signToken(key: PrivateKey, token: ByteArray): ByteArray =
         Signature.getInstance("NONEwithRSA").run {

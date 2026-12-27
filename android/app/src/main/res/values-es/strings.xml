@@ -98,6 +98,8 @@
     <string name="reset_key_sub">La tele volverá a pedir permiso para este móvil</string>
     <string name="reset_key_confirm">¿Restablecer la clave?</string>
     <string name="credits">Teclas instantáneas: scrcpy-server de Genymobile (Apache 2.0). ADB: dadb de mobile.dev (Apache 2.0).</string>
+    <string name="about_source">Código fuente</string>
+    <string name="about_license">© 2026 Oussamalxrd. Software libre bajo la licencia GNU AGPL, versión 3, sin ninguna garantía.</string>
     <string name="n_not_connected">No conectado a la tele</string>
     <string name="n_sofa_missing">No se pudo abrir. ¿Está instalado Sofa TV Browser?</string>
     <string name="n_touchpad_basic">El panel táctil necesita el modo instantáneo (punto verde)</string>
@@ -106,6 +108,7 @@
     <string name="e_refused">La tele rechazó este móvil. Elige Permitir en la tele.</string>
     <string name="e_unreachable">No se puede llegar a la tele. ¿Está el móvil en el punto de acceso del portátil o en Tailscale?</string>
     <string name="e_no_answer">La tele no respondió. ¿Está el móvil en el punto de acceso del portátil o en Tailscale?</string>
+    <string name="e_other_device">Otro dispositivo tiene ahora la dirección de la tele</string>
     <string name="e_stopped">La tele dejó de responder</string>
     <string name="e_dropped">Se cortó la conexión</string>
     <string name="e_lost">Se perdió la tele: %1$s</string>
@@ -362,6 +365,7 @@
     <string name="devices_searching">Buscando…</string>
     <string name="devices_nothing">No se encontró nada. Activa la depuración ADB en la TV (Configuración › Mi Fire TV › Opciones para desarrolladores) y usa la misma Wi-Fi que la TV.</string>
     <string name="devices_all_saved">Todos los dispositivos encontrados ya están guardados.</string>
+    <string name="devices_moved">«%1$s» tiene una dirección nueva: %2$s</string>
     <string name="devices_ready">listo</string>
     <string name="devices_needs_allow">la TV pedirá permitir este teléfono</string>
     <string name="devices_add">Añadir</string>

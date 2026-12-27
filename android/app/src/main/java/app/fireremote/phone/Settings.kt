@@ -3,6 +3,8 @@ package app.fireremote.phone
 
 import android.app.LocaleManager
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
 import android.view.HapticFeedbackConstants
@@ -187,25 +189,10 @@ fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit, on
 
             LaptopSettings()
 
-            Section(stringResource(R.string.upd_title))
-            var autoUpdate by remember { mutableStateOf(Updater.auto(ctx)) }
-            SwitchRow(stringResource(R.string.upd_auto), stringResource(R.string.upd_auto_sub), autoUpdate) {
-                autoUpdate = it
-                Updater.setAuto(ctx, it)
+            if (Updater.available(ctx)) {
+                Section(stringResource(R.string.upd_title))
+                UpdateRows()
             }
-            val upd by Updater.state.collectAsStateWithLifecycle()
-            ClickRow(
-                stringResource(R.string.upd_check),
-                when (val u = upd) {
-                    is Updater.State.Checking -> stringResource(R.string.upd_checking)
-                    is Updater.State.Latest -> stringResource(R.string.upd_latest)
-                    is Updater.State.Available -> stringResource(R.string.upd_available, u.version)
-                    is Updater.State.Downloading -> stringResource(R.string.upd_downloading, u.percent)
-                    is Updater.State.Installing -> stringResource(R.string.upd_installing)
-                    is Updater.State.Failed -> u.message
-                    else -> stringResource(R.string.upd_source)
-                },
-            ) { if (upd is Updater.State.Available) Updater.install(ctx) else Updater.check(ctx) }
 
             Section(stringResource(R.string.set_about))
             // Tapping the version 7 times opens the hidden Admin screen (laptop control on, fingerprint or PIN).
@@ -222,10 +209,18 @@ fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit, on
                     }
                 }.padding(horizontal = 20.dp, vertical = 8.dp),
             )
+            ClickRow(stringResource(R.string.about_source), Updater.SOURCE.removePrefix("https://")) {
+                // Without a browser nothing opens; the address stays readable in the row.
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.SOURCE))) }
+            }
             ClickRow(stringResource(R.string.reset_key), stringResource(R.string.reset_key_sub)) { resetKey = true }
             Text(
                 stringResource(R.string.credits), color = C.SubText, fontSize = 12.sp, lineHeight = 17.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+            )
+            Text(
+                stringResource(R.string.about_license), color = C.SubText, fontSize = 12.sp, lineHeight = 17.sp,
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
     }
@@ -247,6 +242,29 @@ fun SettingsScreen(target: String, onBack: () -> Unit, onAddress: () -> Unit, on
             dismissButton = { TextButton(onClick = { resetKey = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+@Composable
+private fun UpdateRows() {
+    val ctx = LocalContext.current
+    var autoUpdate by remember { mutableStateOf(Updater.auto(ctx)) }
+    SwitchRow(stringResource(R.string.upd_auto), stringResource(R.string.upd_auto_sub), autoUpdate) {
+        autoUpdate = it
+        Updater.setAuto(ctx, it)
+    }
+    val upd by Updater.state.collectAsStateWithLifecycle()
+    ClickRow(
+        stringResource(R.string.upd_check),
+        when (val u = upd) {
+            is Updater.State.Checking -> stringResource(R.string.upd_checking)
+            is Updater.State.Latest -> stringResource(R.string.upd_latest)
+            is Updater.State.Available -> stringResource(R.string.upd_available, u.version)
+            is Updater.State.Downloading -> stringResource(R.string.upd_downloading, u.percent)
+            is Updater.State.Installing -> stringResource(R.string.upd_installing)
+            is Updater.State.Failed -> u.message
+            else -> stringResource(R.string.upd_source)
+        },
+    ) { if (upd is Updater.State.Available) Updater.install(ctx) else Updater.check(ctx) }
 }
 
 /** Per-app language (Android 13+); "Phone language" follows the system. */

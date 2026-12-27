@@ -58,4 +58,44 @@ class DevicesTest {
         assertEquals(emptyList<Device>(), Devices.decode("not json"))
         assertEquals(emptyList<Device>(), Devices.decode(null))
     }
+
+    private val tv = Device("a1", "Living room", "192.168.1.20", 5555, "G070", "AFTMA08C15", DeviceKind.FireTv)
+    private fun ident(serial: String, name: String = "Bedroom") = Identity(serial, "Amazon", "AFTKA", name, false)
+
+    /** Another device has the TV's old address now: the saved TV keeps its name and serial. */
+    @Test fun aStrangerAtTheOldAddressChangesNothing() {
+        val s = Saved(listOf(tv), "a1")
+        assertEquals(s, s.learned("192.168.1.20", 5555, ident("OTHER"), "Bedroom"))
+        assertEquals(s, s.learned("192.168.1.20", 5555, ident(""), "Bedroom"))
+        // Search offers it as a new device instead of hiding or overwriting anything.
+        assertFalse(s.knows("192.168.1.20", 5555, "OTHER"))
+        assertTrue(s.knows("192.168.1.20", 5555, "G070"))
+        assertTrue(s.knows("192.168.1.20", 5555, ""))
+    }
+
+    @Test fun aSavedTvIsKnownByItsSerial() {
+        val s = Saved(listOf(tv), "a1")
+        assertEquals(tv, s.elsewhere("192.168.1.99", 5555, "G070"))
+        assertEquals(null, s.elsewhere("192.168.1.20", 5555, "G070"))
+        assertEquals(null, s.elsewhere("192.168.1.99", 5555, ""))
+        assertEquals("192.168.1.99:5555", s.moved("a1", "192.168.1.99", 5555).list.single().target)
+        // An entry from before 1.7 has no serial: any Fire TV that isn't another saved one.
+        val old = Device("b2", "Fire TV", "192.168.1.30", 5555)
+        val both = Saved(listOf(tv, old), "b2")
+        assertFalse(both.isAgain(old, ident("G070"), 5555))
+        assertTrue(both.isAgain(old, ident("G999"), 5555))
+        assertFalse(both.isAgain(tv, ident("G999"), 5555))
+    }
+
+    @Test fun learningFillsInAndMerges() {
+        val byHand = Device("b2", "New device", "192.168.1.20", 5555)
+        assertEquals(
+            Saved(listOf(tv.copy(id = "b2", name = "Bedroom", model = "AFTKA")), "b2"),
+            Saved(listOf(byHand), "b2").learned("192.168.1.20", 5555, ident("G070"), "Bedroom"),
+        )
+        // The chosen entry goes when it's the same TV as another one: the other one is chosen then.
+        val s = Saved(listOf(tv.copy(renamed = true), byHand), "b2").learned("192.168.1.20", 5555, ident("G070"), "Bedroom")
+        assertEquals(listOf("a1" to "Living room"), s.list.map { it.id to it.name })
+        assertEquals("a1", s.currentId)
+    }
 }

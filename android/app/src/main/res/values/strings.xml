@@ -98,6 +98,8 @@
     <string name="reset_key_sub">The TV will ask to allow this phone again</string>
     <string name="reset_key_confirm">Reset the key?</string>
     <string name="credits">Instant keys: scrcpy-server by Genymobile (Apache 2.0). ADB: dadb by mobile.dev (Apache 2.0).</string>
+    <string name="about_source">Source code</string>
+    <string name="about_license">© 2026 Oussamalxrd. Free software under the GNU AGPL, version 3, without any warranty.</string>
     <string name="n_not_connected">Not connected to the TV</string>
     <string name="n_sofa_missing">Couldn\'t open it. Is Sofa TV Browser installed?</string>
     <string name="n_touchpad_basic">The touchpad needs instant mode (green dot)</string>
@@ -106,6 +108,7 @@
     <string name="e_refused">The TV refused this phone. Choose Allow on the TV.</string>
     <string name="e_unreachable">Can\'t reach the TV. Is the phone on the laptop hotspot or Tailscale?</string>
     <string name="e_no_answer">The TV didn\'t answer. Is the phone on the laptop hotspot or Tailscale?</string>
+    <string name="e_other_device">Another device has the TV\'s address now</string>
     <string name="e_stopped">The TV stopped answering</string>
     <string name="e_dropped">The connection dropped</string>
     <string name="e_lost">Lost the TV: %1$s</string>
@@ -362,6 +365,7 @@
     <string name="devices_searching">Searching…</string>
     <string name="devices_nothing">Nothing found. Turn on ADB debugging on the TV (Settings › My Fire TV › Developer options) and use the same Wi-Fi as the TV.</string>
     <string name="devices_all_saved">Every device found is already saved.</string>
+    <string name="devices_moved">“%1$s” has a new address: %2$s</string>
     <string name="devices_ready">ready</string>
     <string name="devices_needs_allow">the TV will ask to allow this phone</string>
     <string name="devices_add">Add</string>

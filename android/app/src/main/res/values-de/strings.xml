@@ -98,6 +98,8 @@
     <string name="reset_key_sub">Der Fernseher fragt erneut nach der Erlaubnis</string>
     <string name="reset_key_confirm">Schlüssel zurücksetzen?</string>
     <string name="credits">Sofort-Tasten: scrcpy-server von Genymobile (Apache 2.0). ADB: dadb von mobile.dev (Apache 2.0).</string>
+    <string name="about_source">Quellcode</string>
+    <string name="about_license">© 2026 Oussamalxrd. Freie Software unter der GNU AGPL, Version 3, ohne jede Gewährleistung.</string>
     <string name="n_not_connected">Nicht mit dem Fernseher verbunden</string>
     <string name="n_sofa_missing">Konnte nicht geöffnet werden. Ist Sofa TV Browser installiert?</string>
     <string name="n_touchpad_basic">Das Touchpad braucht den Sofort-Modus (grüner Punkt)</string>
@@ -106,6 +108,7 @@
     <string name="e_refused">Der Fernseher hat dieses Telefon abgelehnt. Auf dem Fernseher „Zulassen“ wählen.</string>
     <string name="e_unreachable">Fernseher nicht erreichbar. Ist das Telefon im Laptop-Hotspot oder in Tailscale?</string>
     <string name="e_no_answer">Der Fernseher antwortet nicht. Ist das Telefon im Laptop-Hotspot oder in Tailscale?</string>
+    <string name="e_other_device">Ein anderes Gerät hat jetzt die Adresse des Fernsehers</string>
     <string name="e_stopped">Der Fernseher antwortet nicht mehr</string>
     <string name="e_dropped">Die Verbindung wurde unterbrochen</string>
     <string name="e_lost">Verbindung zum Fernseher verloren: %1$s</string>
@@ -362,6 +365,7 @@
     <string name="devices_searching">Suche…</string>
     <string name="devices_nothing">Nichts gefunden. ADB-Debugging am Fernseher einschalten (Einstellungen › Mein Fire TV › Entwickleroptionen) und dasselbe WLAN wie der Fernseher nutzen.</string>
     <string name="devices_all_saved">Alle gefundenen Geräte sind schon gespeichert.</string>
+    <string name="devices_moved">„%1$s“ hat eine neue Adresse: %2$s</string>
     <string name="devices_ready">bereit</string>
     <string name="devices_needs_allow">der Fernseher fragt, ob dieses Handy erlaubt ist</string>
     <string name="devices_add">Hinzufügen</string>

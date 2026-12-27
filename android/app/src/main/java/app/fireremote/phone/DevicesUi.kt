@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private fun kindIcon(k: DeviceKind): ImageVector = when (k) {
@@ -87,16 +88,38 @@ fun DevicesSheet(onDismiss: () -> Unit) {
     val currentId by Devices.currentId.collectAsStateWithLifecycle()
     val link by TvLink.state.collectAsStateWithLifecycle()
     var searching by remember { mutableStateOf(false) }
-    var found by remember { mutableStateOf<List<Scanner.Found>?>(null) }
+    var searched by remember { mutableStateOf(false) }
+    var found by remember { mutableStateOf<List<Scanner.Found>>(emptyList()) }
+    var moved by remember { mutableStateOf<List<Device>>(emptyList()) }
     var manual by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Device?>(null) }
 
     fun search() {
         if (searching) return
         searching = true
+        found = emptyList()
+        moved = emptyList()
         scope.launch {
-            found = runCatching { Scanner.search(ctx) }.getOrDefault(emptyList())
+            try {
+                Scanner.search(ctx) { f ->
+                    val old = f.moved
+                    if (old == null) {
+                        found = (found + f).sortedWith(Scanner.ORDER)
+                    } else if (moved.none { it.id == old.id }) {   // a TV with two new addresses answers twice
+                        // A saved device with a new address: take it over, and connect if it's the chosen one.
+                        Devices.moved(ctx, old.id, f.host, f.port)?.let { d ->
+                            moved = moved + d
+                            if (d.id == Devices.currentId.value) useDevice(ctx, d)
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Shows what was found until then.
+            }
             searching = false
+            searched = true
         }
     }
     LaunchedEffect(Unit) { if (saved.isEmpty()) search() }
@@ -115,9 +138,7 @@ fun DevicesSheet(onDismiss: () -> Unit) {
                     Text(stringResource(R.string.devices_add_address), color = C.SubText)
                 }
             }
-            val news = found.orEmpty().filter { f ->
-                saved.none { d -> d.target == "${f.host}:${f.port}" || (f.ident != null && d.serial.isNotEmpty() && d.serial == f.ident.serial) }
-            }
+            val news = found.filter { f -> !Saved(saved, currentId).knows(f.host, f.port, f.ident?.serial.orEmpty()) }
             LazyColumn(Modifier.heightIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (saved.isEmpty()) {
                     item { Hint(stringResource(R.string.devices_none_saved)) }
@@ -153,8 +174,9 @@ fun DevicesSheet(onDismiss: () -> Unit) {
                         }
                     }
                 }
-                if (found != null && !searching && news.isEmpty()) {
-                    item { Hint(stringResource(if (found!!.isEmpty()) R.string.devices_nothing else R.string.devices_all_saved)) }
+                items(moved, key = { "moved " + it.id }) { d -> Hint(stringResource(R.string.devices_moved, d.name, d.address)) }
+                if (searched && !searching && news.isEmpty() && moved.isEmpty()) {
+                    item { Hint(stringResource(if (found.isEmpty()) R.string.devices_nothing else R.string.devices_all_saved)) }
                 }
                 items(news, key = { "${it.host}:${it.port}" }) { f ->
                     FoundRow(f) {

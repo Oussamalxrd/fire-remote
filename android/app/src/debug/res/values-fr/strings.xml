@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fire Remote Test: names that can't be mixed up with the real app's in the share sheet and Quick Settings. -->
+<resources>
+    <string name="share_tv_label">Envoyer à la TV (Test)</string>
+    <string name="share_label">Envoyer au presse-papiers du PC (Test)</string>
+    <string name="tile_label">Verrouiller le PC (Test)</string>
+</resources>

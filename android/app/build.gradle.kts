@@ -10,13 +10,16 @@ plugins {
 android {
     namespace = "app.fireremote.phone"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"
 
     defaultConfig {
         applicationId = "app.fireremote.phone"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.7"
+        versionCode = 10
+        versionName = "1.8"
+        manifestPlaceholders["appLabel"] = "Fire Remote"
+        manifestPlaceholders["pairScheme"] = "hwd"
     }
 
     // Release key: keystore.properties next to settings.gradle.kts (gitignored), with
@@ -37,6 +40,13 @@ android {
     }
 
     buildTypes {
+        // "Fire Remote Test" stands next to the real app with its own settings and ADB key. Its share entries and
+        // tile have their own names (src/debug/res), it doesn't update itself and doesn't take pairing links.
+        debug {
+            applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "Fire Remote Test"
+            manifestPlaceholders["pairScheme"] = "hwd-test"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

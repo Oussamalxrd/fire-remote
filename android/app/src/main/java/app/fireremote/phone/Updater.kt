@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
@@ -58,6 +59,7 @@ import java.net.URL
 object Updater {
     /** Forks: point this at your own repository. */
     const val REPO = "Oussamalxrd/fire-remote"
+    const val SOURCE = "https://github.com/$REPO"
     private const val EVERY_MS = 12 * 60 * 60 * 1000L
     private val ASSET = Regex("""^FireRemote-Phone-(\d+(?:\.\d+)*)\.apk$""")
     const val ACTION_STATUS = "app.fireremote.phone.UPDATE_STATUS"
@@ -80,6 +82,9 @@ object Updater {
     @Volatile private var offer: State.Available? = null
     val hasOffer get() = offer != null
 
+    /** The releases are for the real app: "Fire Remote Test" (the debug build) is another app and can't install them. */
+    fun available(c: Context) = c.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0
+
     private fun prefs(c: Context) = c.getSharedPreferences("fireremote", Context.MODE_PRIVATE)
     fun auto(c: Context) = prefs(c).getBoolean("autoUpdate", true)
     fun setAuto(c: Context, on: Boolean) = prefs(c).edit().putBoolean("autoUpdate", on).apply()
@@ -90,7 +95,7 @@ object Updater {
     /** On app start: check if it's on and the last check is old enough. */
     fun maybeCheck(c: Context) {
         val app = c.applicationContext
-        if (!auto(app) || System.currentTimeMillis() - prefs(app).getLong("lastUpdateCheck", 0) < EVERY_MS) return
+        if (!available(app) || !auto(app) || System.currentTimeMillis() - prefs(app).getLong("lastUpdateCheck", 0) < EVERY_MS) return
         check(app)
     }
 

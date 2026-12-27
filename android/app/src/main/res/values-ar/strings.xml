@@ -98,6 +98,8 @@
     <string name="reset_key_sub">سيطلب التلفاز السماح لهذا الهاتف مجددًا</string>
     <string name="reset_key_confirm">إعادة تعيين المفتاح؟</string>
     <string name="credits">المفاتيح الفورية: scrcpy-server من Genymobile (Apache 2.0). ADB: dadb من mobile.dev (Apache 2.0).</string>
+    <string name="about_source">الشفرة المصدرية</string>
+    <string name="about_license">‏© 2026 Oussamalxrd. برنامج حر بموجب رخصة GNU AGPL، الإصدار 3، دون أي ضمان.</string>
     <string name="n_not_connected">غير متصل بالتلفاز</string>
     <string name="n_sofa_missing">تعذّر الفتح. هل Sofa TV Browser مثبّت؟</string>
     <string name="n_touchpad_basic">تحتاج لوحة اللمس إلى الوضع الفوري (النقطة الخضراء)</string>
@@ -106,6 +108,7 @@
     <string name="e_refused">رفض التلفاز هذا الهاتف. اختر «السماح» على التلفاز.</string>
     <string name="e_unreachable">تعذّر الوصول إلى التلفاز. هل الهاتف متصل بنقطة اتصال الحاسوب أو Tailscale؟</string>
     <string name="e_no_answer">لم يستجب التلفاز. هل الهاتف متصل بنقطة اتصال الحاسوب أو Tailscale؟</string>
+    <string name="e_other_device">جهاز آخر يستخدم عنوان التلفاز الآن</string>
     <string name="e_stopped">توقف التلفاز عن الاستجابة</string>
     <string name="e_dropped">انقطع الاتصال</string>
     <string name="e_lost">فُقد الاتصال بالتلفاز: %1$s</string>
@@ -362,6 +365,7 @@
     <string name="devices_searching">جارٍ البحث…</string>
     <string name="devices_nothing">لم يُعثر على شيء. فعّل تصحيح ADB على التلفاز (الإعدادات › My Fire TV › Developer options) واستخدم نفس شبكة الواي فاي.</string>
     <string name="devices_all_saved">كل الأجهزة التي وُجدت محفوظة مسبقًا.</string>
+    <string name="devices_moved">‏«%1$s» له عنوان جديد: %2$s</string>
     <string name="devices_ready">جاهز</string>
     <string name="devices_needs_allow">سيطلب التلفاز السماح لهذا الهاتف</string>
     <string name="devices_add">إضافة</string>

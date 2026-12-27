@@ -4,6 +4,7 @@ package app.fireremote.phone
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.SystemClock
 import dadb.AdbAuthException
 import dadb.AdbConnectException
 import dadb.AdbConnectionClosedException
@@ -29,6 +30,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -58,7 +60,8 @@ import kotlin.random.Random
  * - Instant keys go through scrcpy-server's control socket (as on the laptop); plain ADB commands are the backup.
  * - A heartbeat checks the link every few seconds and right after you press something. Any failure ends the
  *   session and the loop reconnects by itself (1 s, 2 s, 4 s ... 15 s, or at once when the network changes).
- * - If the TV stays unreachable, the phone's network is searched for it (same serial) in case it got a new IP.
+ * - If the TV isn't at its address, the phone's network is searched for it (same serial) in case it got a new
+ *   one: at once, then with growing pauses, only on Wi-Fi or Ethernet and only while the app is open.
  */
 object TvLink {
     enum class Phase { Off, Connecting, Authorizing, Online, Waiting }
@@ -74,7 +77,7 @@ object TvLink {
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
-    private val _foreground = MutableStateFlow(true)
+    private val _foreground = MutableStateFlow(false)
     val foreground: StateFlow<Boolean> = _foreground.asStateFlow()
 
     private val _notices = MutableSharedFlow<String>(extraBufferCapacity = 4)
@@ -106,6 +109,7 @@ object TvLink {
     @Volatile private var lastCheck = 0L
     @Volatile private var lastOfflineNotice = 0L
     @Volatile private var rescan = false
+    @Volatile private var loopDevice = ""
 
     fun init(context: Context) {
         if (::app.isInitialized) return
@@ -125,6 +129,7 @@ object TvLink {
     fun setForeground(visible: Boolean) {
         _foreground.value = visible
         if (visible) {
+            rescan = true
             kick.trySend(Unit)
             check.trySend(Unit)
         }
@@ -133,13 +138,17 @@ object TvLink {
     fun start(host: String, port: Int) {
         userStopped = false
         val target = "$host:$port"
-        if (loop?.isActive == true && _state.value.target == target) {
+        // Two saved devices can have the same address, when one got the other's old one.
+        val device = Devices.current()?.id.orEmpty()
+        if (loop?.isActive == true && _state.value.target == target && loopDevice == device) {
+            rescan = true
             kick.trySend(Unit)
             return
         }
         loop?.cancel()
         session?.kill("Switching TV")
         _state.value = State(Phase.Connecting, target)
+        loopDevice = device
         loop = scope.launch { connectLoop(host, port) }
     }
 
@@ -153,6 +162,7 @@ object TvLink {
     }
 
     fun retryNow() {
+        rescan = true
         kick.trySend(Unit)
     }
 
@@ -431,34 +441,77 @@ object TvLink {
 
     // ------------------------------------------------------------------ connection loop
 
+    /** The saved address is taken by something else: [locked] if it doesn't know this phone's key, so it didn't say what it is. */
+    private class OtherDevice(val locked: Boolean) : IOException()
+
+    /** Nothing takes a connection at the saved address. */
+    private class NoAnswer : IOException()
+
+    /** What the device at the saved address said to the last attempt. */
+    @Volatile private var there = Scanner.Probe.NoAnswer
+
+    private fun mayFind() = UiPrefs.autoFind && _foreground.value && Scanner.onLan(app)
+
+    /** Runs [block] while the app is open, and drops it (null) when the app goes to the background. */
+    private suspend fun <T : Any> whileOpen(block: suspend () -> T?): T? = coroutineScope {
+        val work = async {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+        }
+        val watch = launch {
+            _foreground.first { !it }
+            work.cancel()
+        }
+        try {
+            work.await()
+        } catch (e: CancellationException) {
+            ensureActive()
+            null
+        } finally {
+            watch.cancel()
+        }
+    }
+
     private suspend fun connectLoop(startHost: String, port: Int) {
         var host = startHost
         var target = "$host:$port"
         var backoff = 1_000L
         var reason = ""
-        var unreachable = 0
-        var searched = false
+        val plan = FindPlan()
+        var ask = false   // let the device at the saved address show "Allow USB debugging?" again
         while (currentCoroutineContext().isActive) {
             if (rescan) {
                 rescan = false
-                searched = false
+                plan.restart()
             }
+            val dev = Devices.current()?.takeIf { it.target == target }
+            var lost = false
+            var locked = false
             _state.value = State(Phase.Connecting, target, detail = reason)
             val t = target
+            there = Scanner.Probe.NoAnswer
+            // Only a device that answered can be showing its prompt.
             val slow = scope.launch {
                 delay(2_500)
-                _state.update { if (it.phase == Phase.Connecting && it.target == t) it.copy(phase = Phase.Authorizing) else it }
+                if (there == Scanner.Probe.NotAllowed || there == Scanner.Probe.NotAdb) _state.update { if (it.phase == Phase.Connecting && it.target == t) it.copy(phase = Phase.Authorizing) else it }
             }
             var opened: Session? = null
             try {
                 val h = host
-                withContext(io) { opened = openSession(h, port, t) }
+                val hurry = dev != null && plan.due(SystemClock.elapsedRealtime()) && mayFind()
+                withContext(io) { opened = openSession(h, port, t, dev?.serial.orEmpty(), ask, hurry) }
             } catch (e: CancellationException) {
                 opened?.let { s -> scope.launch(io) { s.close() } }
                 throw e
             } catch (e: Throwable) {
                 reason = describe(e)
-                if (isUnreachable(e)) unreachable++ else unreachable = 0
+                lost = isUnreachable(e) || !dev?.serial.isNullOrEmpty()
+                locked = e is OtherDevice && e.locked
             } finally {
                 slow.cancel()
             }
@@ -466,8 +519,8 @@ object TvLink {
             if (s != null) {
                 session = s
                 backoff = 1_000L
-                unreachable = 0
-                searched = false
+                ask = false
+                plan.restart()
                 _state.value = State(Phase.Online, target, s.instant, s.note)
                 flushPending(s)
                 // Name, serial and kind of what we're connected to (finds it again if its IP changes).
@@ -482,25 +535,31 @@ object TvLink {
                     withContext(NonCancellable + io) { s.close() }
                 }
             }
-            val dev = Devices.current()?.takeIf { it.target == target }
-            if (UiPrefs.autoFind && unreachable >= 2 && !searched && dev != null) {
-                searched = true
+            val find = lost && dev != null && mayFind()
+            if (find && plan.due(SystemClock.elapsedRealtime())) {
                 _state.value = State(Phase.Connecting, target, detail = str(R.string.finding_tv))
-                val found = runCatching { Scanner.findAgain(app, dev) }.getOrNull()
+                val found = whileOpen { Scanner.findAgain(app, dev!!) }
+                plan.searched(SystemClock.elapsedRealtime())
                 if (found != null) {
-                    host = found
-                    target = "$host:$port"
-                    Devices.moved(app, dev.id, host)
-                    Store.setAuthorized(app, target, true)
-                    notice(str(R.string.found_tv, host))
-                    unreachable = 0
+                    if (found != host && Devices.moved(app, dev!!.id, found, port) != null) {
+                        host = found
+                        target = "$host:$port"
+                        ask = false
+                        notice(str(R.string.found_tv, host))
+                    }
                     backoff = 1_000L
                     reason = ""
                     continue
                 }
             }
-            _state.value = State(Phase.Waiting, target, detail = reason, retryAtMs = System.currentTimeMillis() + backoff)
-            withTimeoutOrNull(backoff) { kick.receive() }
+            if (locked) {
+                // Not found anywhere else, so it may well be the TV, which has forgotten this phone.
+                ask = true
+                continue
+            }
+            val pause = if (find) minOf(backoff, plan.waitMs(SystemClock.elapsedRealtime()).coerceAtLeast(500)) else backoff
+            _state.value = State(Phase.Waiting, target, detail = reason, retryAtMs = System.currentTimeMillis() + pause)
+            withTimeoutOrNull(pause) { kick.receive() }
             backoff = (backoff * 2).coerceAtMost(15_000L)
         }
     }
@@ -519,15 +578,21 @@ object TvLink {
         }
     }
 
-    private fun openSession(host: String, port: Int, target: String): Session {
+    /** [serial]: who has to answer there, if that is known. [hurry]: a search comes next, so don't wait long for a dead address. */
+    private fun openSession(host: String, port: Int, target: String, serial: String, ask: Boolean, hurry: Boolean): Session {
         val keys = Store.keys(app)
         val first = !Store.isAuthorized(app, target)
-        var d = connect(host, port, keys, if (first) 90_000 else 5_000, target)
+        // The TV has accepted this phone here before. If that's gone, it may be someone else's device by now:
+        // look for the TV first, before anything shows a prompt.
+        there = Scanner.probe(app, host, port)
+        if (there == Scanner.Probe.NoAnswer && hurry) throw NoAnswer()
+        if (there == Scanner.Probe.NotAllowed && serial.isNotEmpty() && !first && !ask) throw OtherDevice(locked = true)
+        var d = connect(host, port, keys, if (first) 90_000 else 5_000, target, serial)
         if (first) {
             // Accepted: reconnect with the short timeout used for normal operation.
             Store.setAuthorized(app, target, true)
             runCatching { d.close() }
-            d = connect(host, port, keys, 5_000, target)
+            d = connect(host, port, keys, 5_000, target, serial)
         }
         val s = Session(d, app)
         try {
@@ -540,15 +605,20 @@ object TvLink {
         return s
     }
 
-    private fun connect(host: String, port: Int, keys: AdbKeyPair, readTimeoutMs: Int, target: String): Dadb {
+    private fun connect(host: String, port: Int, keys: AdbKeyPair, readTimeoutMs: Int, target: String, serial: String): Dadb {
         val d = Dadb.create(host, port, keys, 4_000, readTimeoutMs, true)
         try {
-            val r = d.shell("echo fr")
+            val r = d.shell("echo fr; getprop ro.serialno")
             if (!r.output.contains("fr")) throw IOException("The TV gave no answer")
+            val answered = r.output.substringAfter("fr").trim()
+            if (serial.isNotEmpty() && answered.isNotEmpty() && answered != serial) throw OtherDevice(locked = false)
         } catch (e: Throwable) {
             runCatching { d.close() }
             // A handshake that times out may be a new "Allow USB debugging?" prompt: wait longer next time.
-            if (e.chain().any { it is SocketTimeoutException } || e is AdbAuthException) Store.setAuthorized(app, target, false)
+            // A dead address times out the same way, but there the TV hasn't forgotten this phone.
+            if (e is AdbAuthException || (e.chain().any { it is SocketTimeoutException } && there == Scanner.Probe.NotAllowed)) {
+                Store.setAuthorized(app, target, false)
+            }
             throw e
         }
         return d
@@ -556,11 +626,13 @@ object TvLink {
 
     private fun Throwable.chain() = generateSequence(this) { it.cause }
 
-    private fun isUnreachable(e: Throwable) = e is AdbConnectException && e.chain().any {
+    private fun isUnreachable(e: Throwable) = e is NoAnswer || e is AdbConnectException && e.chain().any {
         it is java.net.ConnectException || it is java.net.NoRouteToHostException || it is SocketTimeoutException
     }
 
     fun describe(e: Throwable): String = when {
+        e is OtherDevice -> str(R.string.e_other_device)
+        e is NoAnswer -> str(R.string.e_unreachable)
         e is AdbAuthException -> str(R.string.e_refused)
         e is AdbConnectException && e.chain().any { it is java.net.ConnectException || it is java.net.NoRouteToHostException } ->
             str(R.string.e_unreachable)

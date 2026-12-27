@@ -98,6 +98,8 @@
     <string name="reset_key_sub">La TV demandera à nouveau d\'autoriser ce téléphone</string>
     <string name="reset_key_confirm">Réinitialiser la clé ?</string>
     <string name="credits">Touches instantanées : scrcpy-server de Genymobile (Apache 2.0). ADB : dadb de mobile.dev (Apache 2.0).</string>
+    <string name="about_source">Code source</string>
+    <string name="about_license">© 2026 Oussamalxrd. Logiciel libre sous licence GNU AGPL, version 3, sans aucune garantie.</string>
     <string name="n_not_connected">Pas connecté à la TV</string>
     <string name="n_sofa_missing">Impossible de l\'ouvrir. Sofa TV Browser est-il installé ?</string>
     <string name="n_touchpad_basic">Le pavé tactile nécessite le mode instantané (point vert)</string>
@@ -106,6 +108,7 @@
     <string name="e_refused">La TV a refusé ce téléphone. Choisissez Autoriser sur la TV.</string>
     <string name="e_unreachable">TV injoignable. Le téléphone est-il sur le point d\'accès du PC ou sur Tailscale ?</string>
     <string name="e_no_answer">La TV n\'a pas répondu. Le téléphone est-il sur le point d\'accès du PC ou sur Tailscale ?</string>
+    <string name="e_other_device">Un autre appareil a maintenant l\'adresse de la TV</string>
     <string name="e_stopped">La TV ne répond plus</string>
     <string name="e_dropped">La connexion a été coupée</string>
     <string name="e_lost">TV perdue : %1$s</string>
@@ -362,6 +365,7 @@
     <string name="devices_searching">Recherche…</string>
     <string name="devices_nothing">Rien trouvé. Activez le débogage ADB sur la TV (Paramètres › Ma Fire TV › Options pour les développeurs) et utilisez le même Wi-Fi que la TV.</string>
     <string name="devices_all_saved">Tous les appareils trouvés sont déjà enregistrés.</string>
+    <string name="devices_moved">« %1$s » a une nouvelle adresse : %2$s</string>
     <string name="devices_ready">prêt</string>
     <string name="devices_needs_allow">la TV demandera d\'autoriser ce téléphone</string>
     <string name="devices_add">Ajouter</string>

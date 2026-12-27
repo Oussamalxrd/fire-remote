@@ -111,7 +111,7 @@ class RemoteService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_remote)
-            .setContentTitle("Fire Remote")
+            .setContentTitle(applicationInfo.loadLabel(packageManager))
             .setContentText(text)
             .setContentIntent(open)
             .addAction(0, getString(R.string.key_play), keyIntent(K.PLAY))

@@ -31,4 +31,22 @@ class StringsTest {
         assertTrue(used.size > 50)
         assertEquals(emptySet<String>(), used - en)
     }
+
+    /** Fire Remote Test has its own names for what shows up outside the app, in every language. */
+    @Test fun theTestAppCanBeToldApart() {
+        for (lang in listOf("", "-fr", "-ar", "-de", "-es")) {
+            val real = load("values$lang")
+            val test = load("../../debug/res/values$lang")
+            assertEquals(setOf("share_tv_label", "share_label", "tile_label"), test.keys)
+            for ((k, v) in test) assertEquals("$k in values$lang", real[k] + " (Test)", v)
+        }
+    }
+
+    @Test fun licenseLineNamesTheLicense() {
+        for (lang in listOf("", "-fr", "-ar", "-de", "-es")) {
+            val t = load("values$lang")["about_license"]!!
+            assertTrue(t, "© 2026 Oussamalxrd." in t && "GNU AGPL" in t && "3" in t.substringAfter("AGPL"))
+        }
+        assertEquals("https://github.com/Oussamalxrd/fire-remote", Updater.SOURCE)
+    }
 }

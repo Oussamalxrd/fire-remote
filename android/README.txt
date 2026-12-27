@@ -34,7 +34,7 @@ NEW IN 1.2
   - Finds the Stick again by itself if the hotspot gives it a new IP (also "Find the TV" in the address dialog).
 
 REBUILD (only needed for changes)
-  Needs JDK 17+ and the Android SDK (platform 36). In this folder: gradlew assembleRelease
+  Needs JDK 17+ and the Android SDK (platform 36, build-tools 36.0.0). In this folder: gradlew assembleRelease
   Keep signing/fireremote.jks: Android only installs updates signed with the same key.
 
 CREDITS
