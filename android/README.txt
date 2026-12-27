@@ -98,3 +98,16 @@ NEW IN 1.7 - devices, Send to TV, updates
     then hands it to Android's installer. First time: allow Fire Remote to install apps. Forks: change Updater.REPO.
   Code: Devices.kt (storage, search, probe), DevicesUi.kt, Updater.kt. Tests: DevicesTest.kt, UpdaterTest.kt.
 
+
+NEW IN 1.8 - finds the TV again
+  - A TV whose address has changed is found again by itself, also if it is still starting. The app searches at once,
+    then again after 5 to 20 seconds, only on Wi-Fi or Ethernet and only while it is open.
+  - Search takes over the new address of a saved device, says so, and connects if it is the chosen one. It asks the
+    addresses that gave no answer a second time, for longer, shows results as they come, and takes less than 8 seconds.
+  - If another device got the TV's old address, the saved TV keeps its name and is looked for.
+  - "Allow the request on the TV" only appears if a device answers there.
+  - Settings > About: source code and license.
+  - The debug build is its own app, "Fire Remote Test", with its own settings and ADB key. It stands next to the real
+    app and doesn't update itself.
+  Code: Finder.kt (when and how to search), Devices.kt, TvLink.kt. Tests: FinderTest.kt, FakeTv.kt, DevicesTest.kt.
+
