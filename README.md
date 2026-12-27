@@ -23,9 +23,10 @@
   <a href="#for-developers"><b>For developers</b></a>
 </p>
 
-<p align="center">
-  <a href="docs/screenshots/hero.png"><img src="docs/screenshots/hero.png" alt="Fire Remote on Android (touchpad, remote) and on Windows" width="900"></a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/top-dark.webp">
+  <img src="docs/screenshots/top-light.webp" alt="Three screens of Fire Remote on the phone: the remote with its D-pad and a row of favorites, the touchpad, and the list of apps on the TV with their logos, searched for “amazon”" width="100%">
+</picture>
 
 Fire Remote talks to the Stick directly through Android's debugging bridge (ADB). It drives [scrcpy-server](https://github.com/Genymobile/scrcpy) on the TV with video turned off, so every key press arrives instantly. It can also plug a virtual mouse into the Stick, so websites and apps built for touch finally work with a cursor.
 
@@ -50,14 +51,10 @@ There are two apps, and you can use either or both:
 - **D-pad swipe** (phone). Slide anywhere on the D-pad to move, like the Amazon app. Longer slides move further, and resting your finger keeps it going.
 - **Typing.** Anything you type or dictate on the phone shows up on the TV as you type, and Send presses Enter. On the laptop, press `T` to type or `Ctrl+V` to paste.
 
-<p align="center"><img src="docs/screenshots/phone-remote.png" alt="Phone remote" width="250"> &nbsp; <img src="docs/screenshots/phone-typing.png" alt="Typing on the TV, with a smaller interface size" width="250"></p>
-
 ### A real mouse on the TV
 - **Phone touchpad.** One finger moves the cursor and a tap clicks. Two fingers scroll, and a two-finger tap goes Back. You can change the speed and turn natural scrolling on or off.
 - **Laptop mouse.** Click the Mouse button, or press `Ctrl+Alt+M` from any window. Then click the small scrcpy window, and your laptop's mouse drives the cursor on the TV. Alt gives the mouse back.
 - **How it works.** Both apps plug a virtual USB mouse (UHID) into the Stick, so the TV draws its own real cursor, not a simulation.
-
-<p align="center"><img src="docs/screenshots/phone-touchpad.png" alt="Touchpad" width="250"></p>
 
 ### Your apps, with their real logos
 - **Apps list.** See every app installed on the TV and launch any of them, including sideloaded ones.
@@ -65,15 +62,16 @@ There are two apps, and you can use either or both:
 - **Favorites row.** Pin up to 6 apps or websites. On the phone, the tiles stretch to fill the row.
 - **Website tiles.** Open a site straight in [Sofa TV Browser](https://github.com/sonalder-darlene/sofa-tv-browser), for example YouTube on TV, a streaming site or a dashboard.
 
-<p align="center"><img src="docs/screenshots/phone-apps.png" alt="Apps on the TV, with their real logos" width="330"></p>
-
 ### Make the remote yours (phone)
 - **Every button is configurable.** Give any button another action, such as Touchpad, Apps, Search, close the app on the TV or see the TV screen, or hide it entirely.
 - **Sizes.** Adjust the button size and the whole interface size.
 - **Look and language.** The theme follows the phone or is set to dark or light. Languages are English, French, Arabic (right-to-left), German and Spanish.
 - **Phone volume buttons** control the TV while the app is open.
 
-<p align="center"><img src="docs/screenshots/phone-settings.png" alt="Settings: appearance and connection" width="195"> &nbsp; <img src="docs/screenshots/phone-controls.png" alt="Settings: controls and buttons" width="195"> &nbsp; <img src="docs/screenshots/phone-buttons.png" alt="Button map: tap a button to change or hide it" width="195"> &nbsp; <img src="docs/screenshots/phone-actions.png" alt="Actions a button can take" width="195"></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/yours-dark.webp">
+  <img src="docs/screenshots/yours-light.webp" alt="Three screens of the settings: appearance and connection, the map of the remote’s buttons, and the list of actions a button can take" width="100%">
+</picture>
 
 ### Stays connected
 - **Background connection** (phone). A foreground service keeps the connection open while you switch apps. Its notification has Play/pause, Back and Disconnect.
@@ -85,13 +83,23 @@ There are two apps, and you can use either or both:
 - **Send to TV.** Share a link from any app (YouTube, the browser…) and pick **Send to TV**: it opens on the TV in the app that handles it, or in Sofa TV Browser. Shared text is typed on the TV.
 - **Updates.** The app checks this repository's releases when it opens (at most twice a day) and offers **Install**. Android asks you to confirm; it only installs an APK signed with the same key as the app you have.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/devices-dark.webp">
+  <img src="docs/screenshots/devices-light.webp" alt="Two screens: Devices with two saved devices and the Search button, and Updates in the settings after a check, saying “You have the latest version”" width="100%">
+</picture>
+
 ### Extras
 - **Screen peek** (phone). See what's on the TV as a still or live screenshot. Protected video such as Netflix shows black, as it does everywhere.
 - **Close the TV app.** Force-closes whatever is in the foreground.
 - **Power button.** Puts the Stick to sleep or wakes it. On TVs with HDMI-CEC, sleeping the Stick usually turns the TV off too.
 - **Remote buttons.** Change what the Fire TV remote's own Netflix, Prime Video, YouTube, Disney+ and TV buttons do: Last app, Sleep, any app or a link. This needs [FireKeys](firekeys/README.md), a small companion app for the Stick, set up once over ADB.
 
-<p align="center"><img src="docs/screenshots/phone-firekeys.png" alt="Remote buttons, saved on the TV through FireKeys" width="250"> &nbsp; <img src="docs/screenshots/phone-firekeys-pick.png" alt="Choosing what the TV button does" width="250"></p>
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/buttons-dark.webp">
+  <img src="docs/screenshots/buttons-light.webp" alt="The list for the remote’s TV button: Normal, Last app (chosen), Sleep, Link, and below them the apps on the TV" width="350">
+</picture>
+</p>
 
 ### Laptop app
 
