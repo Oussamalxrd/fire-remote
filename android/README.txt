@@ -111,3 +111,11 @@ NEW IN 1.8 - finds the TV again
     app and doesn't update itself.
   Code: Finder.kt (when and how to search), Devices.kt, TvLink.kt. Tests: FinderTest.kt, FakeTv.kt, DevicesTest.kt.
 
+
+NEW IN 1.8.1 - updates on Android 9, 10 and early 13
+  - There, 1.7 and 1.8 refused every update as "not a valid Fire Remote update": these versions of Android read the
+    signature of a downloaded file only if GET_SIGNATURES is asked for too. 1.8.1 asks for both. If there is still no
+    signature to read, Android's installer decides; it refuses another key itself.
+  - A phone with this problem needs 1.8.1 installed by hand once, over the old version, without uninstalling.
+  Code: Updater.kt. Tests: UpdaterTest.kt.
+

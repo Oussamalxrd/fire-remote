@@ -216,25 +216,43 @@ object Updater {
         }
     }
 
-    /** Same package, newer version, same signing key as the installed app: anything else is refused. */
+    /** What the check looks at, of the installed app and of the downloaded file. */
+    class Signed(val packageName: String, val code: Long, val signers: Set<String>)
+
+    /**
+     * How to ask for the signature of a file. Android 9, 10 and the first Android 13 read it only for the old GET_SIGNATURES,
+     * but put it where GET_SIGNING_CERTIFICATES wants it: so both. Android 8 only knows the old one.
+     */
+    @Suppress("DEPRECATION")
+    fun fileFlags(sdk: Int): Int =
+        if (sdk >= 28) PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES else PackageManager.GET_SIGNATURES
+
+    /**
+     * Same package, newer version, same signing key as the installed app: anything else is refused.
+     * Only if no signature can be read from the file does Android's installer decide: it refuses another key itself.
+     */
+    fun genuine(new: Signed?, cur: Signed): Boolean =
+        new != null && new.packageName == cur.packageName && new.code > cur.code &&
+            (new.signers.isEmpty() || new.signers == cur.signers)
+
     @Suppress("DEPRECATION")
     private fun verify(c: Context, apk: File) {
         val pm = c.packageManager
-        val bad = IllegalStateException(c.getString(R.string.upd_bad_file))
-        val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
-        val new = pm.getPackageArchiveInfo(apk.path, flags) ?: throw bad
-        val cur = pm.getPackageInfo(c.packageName, flags)
-        if (new.packageName != c.packageName || code(new) <= code(cur)) throw bad
-        if (signers(new) != signers(cur) || signers(cur).isEmpty()) throw bad
+        val mine = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+        val cur = signed(pm.getPackageInfo(c.packageName, mine))
+        val new = pm.getPackageArchiveInfo(apk.path, fileFlags(Build.VERSION.SDK_INT))?.let(::signed)
+        if (!genuine(new, cur)) throw IllegalStateException(c.getString(R.string.upd_bad_file))
     }
 
     @Suppress("DEPRECATION")
-    private fun code(p: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else p.versionCode.toLong()
-
-    @Suppress("DEPRECATION")
-    private fun signers(p: PackageInfo): Set<String> {
-        val sigs = if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners else p.signatures
-        return sigs.orEmpty().map { it.toCharsString() }.toSet()
+    private fun signed(p: PackageInfo): Signed {
+        val new = Build.VERSION.SDK_INT >= 28
+        val sigs = if (new) p.signingInfo?.apkContentsSigners else p.signatures
+        return Signed(
+            p.packageName,
+            if (new) p.longVersionCode else p.versionCode.toLong(),
+            sigs.orEmpty().map { it.toCharsString() }.toSet(),
+        )
     }
 
     private fun commit(c: Context, apk: File) {

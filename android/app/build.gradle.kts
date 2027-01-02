@@ -16,8 +16,8 @@ android {
         applicationId = "app.fireremote.phone"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.8"
+        versionCode = 11
+        versionName = "1.8.1"
         manifestPlaceholders["appLabel"] = "Fire Remote"
         manifestPlaceholders["pairScheme"] = "hwd"
     }
